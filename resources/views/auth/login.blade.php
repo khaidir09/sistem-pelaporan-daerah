@@ -8,6 +8,7 @@
         <meta name="description" content="SePeDa (Sistem Pelaporan Daerah) data Indikator Kinerja Kunci (IKK) Pemerintah Daerah Kabupaten Hulu Sungai Utara"/>
         <meta name="author" content="Dewa Kreatif"/>
         <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+        <meta name="google-site-verification" content="4osV1vbf2aaAq7Cst1ZxukMgVcSX8f9XQdn3uTAkUc4" />
 
         <!-- App favicon -->
         <link rel="shortcut icon" href="{{ asset('backend/assets/images/favicon.ico')}}">

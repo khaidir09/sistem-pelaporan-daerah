@@ -28,6 +28,8 @@
 
         <link rel="stylesheet" type="text/css" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.css" >
 
+        <meta name="google-site-verification" content="4osV1vbf2aaAq7Cst1ZxukMgVcSX8f9XQdn3uTAkUc4" />
+
         <style>
             .bg-admin {
                 background: url("{{ asset('backend/assets/images/background.webp')}}") center no-repeat;
