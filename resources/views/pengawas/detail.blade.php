@@ -70,7 +70,7 @@
                     <div class="card-body">
                         {{-- Data laporan dibuat read-only --}}
                         <div class="form-group mb-3">
-                            <label for="ikk_output" class="form-label">IKK Output</label>
+                            <label for="ikk_output" class="form-label">Penjelasan</label>
                             <textarea class="form-control" id="ikk_output" rows="5" disabled readonly>{!! $report->ikk_output !!}</textarea>
                         </div>
 

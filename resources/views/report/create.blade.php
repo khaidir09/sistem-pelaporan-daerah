@@ -38,7 +38,7 @@
         @csrf
         <input type="hidden" name="ikk_master_id" value="{{ $item->id }}">
         <div class="form-group col-md-12">
-            <label for="ikk_output" class="form-label">IKK Output <span class="text-danger">*</span></label>
+            <label for="ikk_output" class="form-label">Penjelasan <span class="text-danger">*</span></label>
             <textarea class="form-control" name="ikk_output" id="ikk_output" cols="30" rows="5" required>{{ old('ikk_output') }}</textarea>
             @error('ikk_output')
                 <p class="text-danger">{{ $message }}</p>

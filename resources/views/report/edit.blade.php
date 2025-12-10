@@ -52,7 +52,7 @@
         @csrf
 
         <div class="form-group col-md-12">
-            <label for="ikk_output" class="form-label">IKK Output</label>
+            <label for="ikk_output" class="form-label">Penjelasan</label>
             <textarea class="form-control" name="ikk_output" id="ikk_output" cols="30" rows="5">{!! $report->ikk_output !!}</textarea>
             @error('ikk_output')
                 <p class="text-danger">{{ $message }}</p>
