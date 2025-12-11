@@ -81,8 +81,11 @@
                                                     {{-- Tombol "Buat" tetap menggunakan ID dari IkkMaster --}}
                                                     <a href="{{ route('laporan.create', $item->id) }}" class="btn btn-primary btn-sm">Buat</a>
                                                 @else
-                                                    {{-- 2. Tombol "Edit" sekarang menggunakan ID dari laporan yang ditemukan ($report->id) --}}
-                                                    <a href="{{ route('laporan.edit', $report->id) }}" class="btn btn-dark btn-sm">Edit</a>
+                                                    <div class="d-flex gap-2">
+                                                        {{-- 2. Tombol "Edit" sekarang menggunakan ID dari laporan yang ditemukan ($report->id) --}}
+                                                        <a href="{{ route('laporan.edit', $report->id) }}" class="btn btn-dark btn-sm">Edit</a>
+                                                        <a href="{{ route('laporan.destroy', $report->id) }}" class="btn btn-danger btn-sm" title="Hapus" onclick="return confirm('Apakah Anda yakin ingin menghapus laporan ini?')">Hapus</a>
+                                                    </div>
                                                 @endif
                                             </td>
                                         </tr>
