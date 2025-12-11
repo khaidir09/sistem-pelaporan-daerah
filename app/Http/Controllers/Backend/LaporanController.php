@@ -237,7 +237,10 @@ class LaporanController extends Controller
             );
             return redirect()->back()->with($notification);
         }
-        IkkReport::find($id)->delete();
+
+        $report = IkkReport::findOrFail($id);
+        ReportHistory::where('ikk_report_id', $report->id)->delete();
+        $report->delete();
 
         $notification = array(
             'message' => 'Laporan IKK berhasil dihapus',

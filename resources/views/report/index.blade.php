@@ -25,7 +25,7 @@
                     <div class="card-body">
                         <div class="table-responsive">
                             @if (Auth::user()->hasRole('User'))
-                                <table id="datatable" class="table table-bordered table-striped dt-responsive table-responsive nowrap">
+                                <table id="datatable" class="table table-bordered table-striped dt-responsive table-responsive">
                                     <thead>
                                     <tr>
                                         <th>Urusan</th>
@@ -81,9 +81,11 @@
                                                     {{-- Tombol "Buat" tetap menggunakan ID dari IkkMaster --}}
                                                     <a href="{{ route('laporan.create', $item->id) }}" class="btn btn-primary btn-sm">Buat</a>
                                                 @else
-                                                    {{-- 2. Tombol "Edit" sekarang menggunakan ID dari laporan yang ditemukan ($report->id) --}}
-                                                    <a href="{{ route('laporan.edit', $report->id) }}" class="btn btn-dark btn-sm">Edit</a>
-                                                    <a href="{{ route('laporan.destroy', $report->id) }}" class="btn btn-danger btn-sm" id="delete">Hapus</a>
+                                                    <div class="d-flex gap-1">
+                                                        {{-- 2. Tombol "Edit" sekarang menggunakan ID dari laporan yang ditemukan ($report->id) --}}
+                                                        <a href="{{ route('laporan.edit', $report->id) }}" class="btn btn-dark btn-sm">Edit</a>
+                                                        <a href="{{ route('laporan.destroy', $report->id) }}" class="btn btn-danger btn-sm" id="delete">Hapus</a>
+                                                    </div>
                                                 @endif
                                             </td>
                                         </tr>
@@ -144,8 +146,13 @@
                                             </td>
                                             <td>
                                                 @if ($report)
-                                                    {{-- Tombol "Buat" tetap menggunakan ID dari IkkMaster --}}
-                                                    <a href="{{ route('laporan-pengawas.show', $report->id) }}" class="btn btn-success btn-sm">Lihat</a>
+                                                    <div class="d-flex gap-1">
+                                                        {{-- Tombol "Buat" tetap menggunakan ID dari IkkMaster --}}
+                                                        <a href="{{ route('laporan-pengawas.show', $report->id) }}" class="btn btn-success btn-sm">Lihat</a>
+                                                        @if (Auth::user()->hasRole('Super Admin'))
+                                                            <a href="{{ route('laporan.destroy', $report->id) }}" class="btn btn-danger btn-sm" id="delete">Hapus</a>
+                                                        @endif
+                                                    </div>
                                                 @else
                                                     <button class="btn btn-success btn-sm" disabled>Lihat</button>
                                                 @endif
