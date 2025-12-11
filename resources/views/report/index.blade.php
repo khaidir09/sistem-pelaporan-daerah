@@ -25,7 +25,7 @@
                     <div class="card-body">
                         <div class="table-responsive">
                             @if (Auth::user()->hasRole('User'))
-                                <table class="table table-bordered table-striped dt-responsive table-responsive nowrap">
+                                <table id="datatable" class="table table-bordered table-striped dt-responsive table-responsive nowrap">
                                     <thead>
                                     <tr>
                                         <th>Urusan</th>
@@ -83,6 +83,7 @@
                                                 @else
                                                     {{-- 2. Tombol "Edit" sekarang menggunakan ID dari laporan yang ditemukan ($report->id) --}}
                                                     <a href="{{ route('laporan.edit', $report->id) }}" class="btn btn-dark btn-sm">Edit</a>
+                                                    <a href="{{ route('laporan.destroy', $report->id) }}" class="btn btn-danger btn-sm" id="delete">Hapus</a>
                                                 @endif
                                             </td>
                                         </tr>
@@ -170,7 +171,7 @@
         $("#datatable").dataTable({
             "columnDefs": [{
                 "sortable": false,
-                "targets": [2,4]
+                "targets": [6]
             }],
             "order": [[0, "asc"]]
         });
