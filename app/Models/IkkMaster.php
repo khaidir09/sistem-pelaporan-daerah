@@ -8,6 +8,10 @@ class IkkMaster extends Model
 {
     protected $guarded = [];
 
+    protected $casts = [
+        'calculation_meta' => 'array',
+    ];
+
     public function matter()
     {
         return $this->belongsTo(Matter::class, 'matter_id');

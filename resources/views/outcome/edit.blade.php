@@ -70,11 +70,8 @@
             <label class="form-label">Pertanyaan Checklist</label>
             <div id="questions-container">
                 @if($ikkMaster->calculation_type === 'checklist' && $ikkMaster->calculation_meta)
-                    @php
-                        $meta = json_decode($ikkMaster->calculation_meta, true);
-                    @endphp
-                    @if(isset($meta['questions']))
-                        @foreach($meta['questions'] as $index => $question)
+                    @if(isset($ikkMaster->calculation_meta['questions']))
+                        @foreach($ikkMaster->calculation_meta['questions'] as $index => $question)
                             <div class="input-group mb-2">
                                 <input type="text" class="form-control" name="calculation_meta[questions][{{$index}}][q]" value="{{ $question['q'] }}" placeholder="Masukkan pertanyaan">
                                 <button type="button" class="btn btn-danger remove-question">Hapus</button>

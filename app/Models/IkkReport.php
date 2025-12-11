@@ -3,10 +3,18 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class IkkReport extends Model
 {
     protected $guarded = [];
+
+    protected $casts = [
+        'nilai_pembilang'   => 'float',
+        'nilai_penyebut'    => 'float',
+        'capaian'           => 'float',
+        'capaian_evaluasi'  => 'float',
+    ];
 
     public function ikkMaster()
     {

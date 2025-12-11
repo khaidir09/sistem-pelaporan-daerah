@@ -31,6 +31,8 @@
                                         <th>Urusan</th>
                                         <th class="text-center" >No. IKK</th>
                                         <th>Outcome</th>
+                                        <th>Rumus</th>
+                                        <th>Capaian</th>
                                         <th>Status</th>
                                         <th>Aksi</th>
                                     </tr>
@@ -45,6 +47,24 @@
                                             <td>{{ $item->matter->name }}</td>
                                             <td class="text-center">{{ $item->matter->category_id }}.{{ $item->matter->kode_urusan }}.{{ $item->urutan }}</td>
                                             <td>{{ $item->ikk_outcome }}</td>
+                                            <td>
+                                                @if ($item->calculation_type === 'formula')
+                                                    {{ $item->definisi_pembilang }} = <strong>{{ $report->nilai_pembilang ?? '-' }}</strong> <br>
+                                                    {{ $item->definisi_penyebut }} = <strong>{{ $report->nilai_penyebut ?? '-' }}</strong>
+                                                @elseif ($item->calculation_type === 'checklist')
+                                                    <ol> @foreach($item->calculation_meta['questions'] as $item)
+                                                            <li class="mb-2">
+                                                                {{ $item['q'] }}
+                                                            </li>
+                                                        @endforeach
+                                                    </ol>
+                                                @else
+                                                    -
+                                                @endif
+                                            </td>
+                                            <td>
+                                                {{ $report->capaian ?? '-'}}
+                                            </td>
                                             <td>
                                                 @if ($report)
                                                     @if ($report->reviu != null)
@@ -76,6 +96,8 @@
                                         <th class="text-center" >No. IKK</th>
                                         <th>Urusan</th>
                                         <th>Outcome</th>
+                                        <th>Rumus</th>
+                                        <th>Capaian</th>
                                         <th>Status</th>
                                         <th>Aksi</th>
                                     </tr>
@@ -90,6 +112,24 @@
                                             <td class="text-center">{{ $item->matter->category_id }}.{{ $item->matter->kode_urusan }}.{{ $item->urutan }}</td>
                                             <td>{{ $item->matter->name }}</td>
                                             <td>{{ $item->ikk_outcome }}</td>
+                                            <td>
+                                                @if ($item->calculation_type === 'formula')
+                                                    {{ $item->definisi_pembilang }} = <strong>{{ $report->nilai_pembilang ?? '-' }}</strong> <br>
+                                                    {{ $item->definisi_penyebut }} = <strong>{{ $report->nilai_penyebut ?? '-' }}</strong>
+                                                @elseif ($item->calculation_type === 'checklist')
+                                                    <ol> @foreach($item->calculation_meta['questions'] as $item)
+                                                            <li class="mb-2">
+                                                                {{ $item['q'] }}
+                                                            </li>
+                                                        @endforeach
+                                                    </ol>
+                                                @else
+                                                    -
+                                                @endif
+                                            </td>
+                                            <td>
+                                                {{ $report->capaian ?? '-'}}
+                                            </td>
                                             <td>
                                                 @if ($report)
                                                     @if ($report->reviu != null)

@@ -44,7 +44,20 @@
                                     <td>{{ $item->matter->category->id }}.{{ $item->matter->kode_urusan }}.{{ $item->urutan }}</td>
                                     <td>{{ $item->matter->name }}</td>
                                     <td>{{ $item->ikk_outcome }}</td>
-                                    <td>{{ $item->definisi_pembilang }}</td>
+                                    <td>
+                                        @if ($item->calculation_type === 'formula')
+                                            {{ $item->definisi_pembilang }}
+                                        @elseif ($item->calculation_type === 'checklist')
+                                            <ol> @foreach($item->calculation_meta['questions'] as $rumus)
+                                                    <li class="mb-2">
+                                                        {{ $rumus['q'] }}
+                                                    </li>
+                                                @endforeach
+                                            </ol>
+                                        @else
+                                            {{ $item->definisi_pembilang }}
+                                        @endif
+                                    </td>
                                     <td>{{ $item->definisi_penyebut }}</td>
                                     <td>
                                         <a href="{{ route('outcome.edit', $item->id) }}" class="btn btn-dark btn-sm">Edit</a>  

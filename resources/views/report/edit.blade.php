@@ -61,6 +61,11 @@
 
         <!-- Dynamic calculation inputs will be injected here -->
         <div id="calculation-inputs" class="row"></div>
+        
+        <div class="form-group col-md-6 mt-3">
+            <label for="capaian" class="form-label">Capaian</label>
+            <input type="number" class="form-control" value="{{ $report->capaian }}" disabled readonly>
+        </div>
 
         <div class="form-group col-md-12">
             <label for="file" class="form-label">File Bukti</label>
