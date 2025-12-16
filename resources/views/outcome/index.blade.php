@@ -48,11 +48,20 @@
                                         @if ($item->calculation_type === 'formula')
                                             {{ $item->definisi_pembilang }}
                                         @elseif ($item->calculation_type === 'checklist')
-                                            <ol> @foreach($item->calculation_meta['questions'] as $rumus)
-                                                    <li class="mb-2">
-                                                        {{ $rumus['q'] }}
-                                                    </li>
-                                                @endforeach
+                                            @php
+                                                $calcMeta = $item->calculation_meta;
+                                                if (is_string($calcMeta)) {
+                                                    $calcMeta = json_decode($calcMeta, true);
+                                                }
+                                            @endphp
+                                            <ol>
+                                                @if(isset($calcMeta['questions']) && is_array($calcMeta['questions']))
+                                                    @foreach($calcMeta['questions'] as $rumus)
+                                                        <li class="mb-2">
+                                                            {{ $rumus['q'] ?? '' }}
+                                                        </li>
+                                                    @endforeach
+                                                @endif
                                             </ol>
                                         @else
                                             {{ $item->definisi_pembilang }}
