@@ -52,11 +52,26 @@
                                                     {{ $item->definisi_pembilang }} = <strong>{{ $report->nilai_pembilang ?? '-' }}</strong> <br>
                                                     {{ $item->definisi_penyebut }} = <strong>{{ $report->nilai_penyebut ?? '-' }}</strong>
                                                 @elseif ($item->calculation_type === 'checklist')
-                                                    <ol> @foreach($item->calculation_meta['questions'] as $item)
-                                                            <li class="mb-2">
-                                                                {{ $item['q'] }}
-                                                            </li>
-                                                        @endforeach
+                                                    @php
+                                                        $calcMeta = $item->calculation_meta;
+                                                        if (is_string($calcMeta)) {
+                                                            $calcMeta = json_decode($calcMeta, true);
+                                                        }
+                                                    @endphp
+                                                    <ol>
+                                                        @if(isset($calcMeta['questions']) && is_array($calcMeta['questions']))
+                                                            @foreach($calcMeta['questions'] as $rumus)
+                                                                <li class="mb-2">
+                                                                    {{ $rumus['q'] ?? '' }} = <strong>
+                                                                        @php
+                                                                            $answers = json_decode($report->input_data, true) ?? [];
+                                                                            $index = array_search($rumus, $calcMeta['questions']);
+                                                                            echo isset($answers[$index]) && $answers[$index] == 1 ? 'Ya' : 'Tidak';
+                                                                        @endphp
+                                                                    </strong>
+                                                                </li>
+                                                            @endforeach
+                                                        @endif
                                                     </ol>
                                                 @else
                                                     -
@@ -120,11 +135,20 @@
                                                     {{ $item->definisi_pembilang }} = <strong>{{ $report->nilai_pembilang ?? '-' }}</strong> <br>
                                                     {{ $item->definisi_penyebut }} = <strong>{{ $report->nilai_penyebut ?? '-' }}</strong>
                                                 @elseif ($item->calculation_type === 'checklist')
-                                                    <ol> @foreach($item->calculation_meta['questions'] as $item)
-                                                            <li class="mb-2">
-                                                                {{ $item['q'] }}
-                                                            </li>
-                                                        @endforeach
+                                                    @php
+                                                        $calcMeta = $item->calculation_meta;
+                                                        if (is_string($calcMeta)) {
+                                                            $calcMeta = json_decode($calcMeta, true);
+                                                        }
+                                                    @endphp
+                                                    <ol>
+                                                        @if(isset($calcMeta['questions']) && is_array($calcMeta['questions']))
+                                                            @foreach($calcMeta['questions'] as $rumus)
+                                                                <li class="mb-2">
+                                                                    {{ $rumus['q'] ?? '' }}
+                                                                </li>
+                                                            @endforeach
+                                                        @endif
                                                     </ol>
                                                 @else
                                                     -

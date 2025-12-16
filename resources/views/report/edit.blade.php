@@ -137,7 +137,7 @@
             `;
         } else if (item.calculation_type === 'checklist') {
             const meta = JSON.parse(item.calculation_meta);
-            const answers = JSON.parse(report.checklist_answers || '[]');
+            const answers = JSON.parse(report.input_data || '[]');
             if (meta.questions) {
                 meta.questions.forEach((question, index) => {
                     const isChecked = answers[index] == 1;

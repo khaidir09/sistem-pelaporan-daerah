@@ -86,10 +86,14 @@
                             </div>
                         @elseif ($report->ikkMaster->calculation_type == 'checklist')
                             @php
+                                $calcMeta = $report->ikkMaster->calculation_meta;
+                                if (is_string($calcMeta)) {
+                                    $calcMeta = json_decode($calcMeta, true);
+                                }
                                 $answers = json_decode($report->input_data, true) ?? [];
                             @endphp
-                            @if (isset($report->ikkMaster->calculation_meta['questions']))
-                                @foreach ($report->ikkMaster->calculation_meta['questions'] as $index => $question)
+                            @if (isset($calcMeta['questions']))
+                                @foreach ($calcMeta['questions'] as $index => $question)
                                     <div class="form-group mb-3">
                                         <label class="form-label">{{ $question['q'] }}</label>
                                         <input type="text" class="form-control" value="{{ isset($answers[$index]) && $answers[$index] == 1 ? 'Ya' : 'Tidak' }}" disabled readonly>
