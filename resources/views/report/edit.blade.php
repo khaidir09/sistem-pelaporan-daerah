@@ -136,9 +136,29 @@
                 </div>
             `;
         } else if (item.calculation_type === 'checklist') {
-            const meta = JSON.parse(item.calculation_meta);
-            const answers = JSON.parse(report.checklist_answers || '[]');
-            if (meta.questions) {
+            let meta = item.calculation_meta;
+            if (typeof meta === 'string') {
+                try {
+                    meta = JSON.parse(meta);
+                } catch (e) {
+                    console.error("Error parsing calculation_meta:", e);
+                    meta = {};
+                }
+            }
+
+            let answers = report.checklist_answers;
+            if (typeof answers === 'string') {
+                try {
+                    answers = JSON.parse(answers);
+                } catch (e) {
+                    console.error("Error parsing checklist_answers:", e);
+                    answers = [];
+                }
+            } else if (!answers) {
+                answers = [];
+            }
+
+            if (meta && meta.questions) {
                 meta.questions.forEach((question, index) => {
                     const isChecked = answers[index] == 1;
                     const questionDiv = document.createElement('div');
