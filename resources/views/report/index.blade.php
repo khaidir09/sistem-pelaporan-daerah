@@ -64,7 +64,7 @@
                                                                 <li class="mb-2">
                                                                     {{ $rumus['q'] ?? '' }} = <strong>
                                                                         @php
-                                                                            $answers = json_decode($report->input_data, true) ?? [];
+                                                                            $answers = ($report) ? (json_decode($report->input_data, true) ?? []) : [];
                                                                             $index = array_search($rumus, $calcMeta['questions']);
                                                                             echo isset($answers[$index]) && $answers[$index] == 1 ? 'Ya' : 'Tidak';
                                                                         @endphp
