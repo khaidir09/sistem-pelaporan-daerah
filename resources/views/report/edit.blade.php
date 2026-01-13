@@ -48,7 +48,7 @@
                         <h5 class="card-title mb-0">{{ $report->ikkMaster->ikk_outcome }}</h5>
                     </div>
 <div class="card-body">
-    <form id="myForm" action="{{ route('laporan.update', $report->id) }}" method="post" class="row g-3">
+    <form id="myForm" action="{{ route('laporan.update', $report->id) }}" method="post" class="row g-3" enctype="multipart/form-data">
         @csrf
 
         <div class="form-group col-md-12">
