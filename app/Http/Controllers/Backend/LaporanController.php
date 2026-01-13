@@ -8,6 +8,7 @@ use App\Models\IkkReport;
 use Illuminate\Http\Request;
 use App\Models\ReportHistory;
 use App\Models\SystemSetting;
+use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 
@@ -63,7 +64,8 @@ class LaporanController extends Controller
             $file = $request->file('file');
 
             // 2. Buat nama file yang unik (contoh: 178456982.pdf)
-            $fileName = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . $user->agency->name . '_' . $year . '.' . $file->getClientOriginalExtension();
+            $agencyName = Str::slug($user->agency->name);
+            $fileName = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . $agencyName . '_' . $year . '.' . $file->getClientOriginalExtension();
 
             // 3. Pindahkan file ke public/upload/laporan
             $file->move(public_path('upload/laporan'), $fileName);
@@ -183,11 +185,12 @@ class LaporanController extends Controller
         if ($request->hasFile('file')) {
             $file = $request->file('file');
 
-            $fileName = $report->ikkMaster->matter->category_id . '.' . $report->ikkMaster->matter->kode_urusan . '.' . $report->ikkMaster->urutan . '_' . $user->agency->name . '_' . $year . '.' . $file->getClientOriginalExtension();
+            $agencyName = Str::slug($user->agency->name);
+            $fileName = $report->ikkMaster->matter->category_id . '.' . $report->ikkMaster->matter->kode_urusan . '.' . $report->ikkMaster->urutan . '_' . $agencyName . '_' . $year . '.' . $file->getClientOriginalExtension();
 
             $file->move(public_path('upload/laporan'), $fileName);
 
-            if ($report->file && file_exists(public_path('upload/laporan/' . $report->file))) {
+            if ($report->file && $report->file != $fileName && file_exists(public_path('upload/laporan/' . $report->file))) {
                 unlink(public_path('upload/laporan/' . $report->file));
             }
 
