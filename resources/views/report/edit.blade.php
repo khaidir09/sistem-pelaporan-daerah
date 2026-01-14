@@ -128,11 +128,11 @@
             container.innerHTML = `
                 <div class="form-group col-md-6 mt-3">
                     <label for="nilai_pembilang" class="form-label">${item.definisi_pembilang}</label>
-                    <input type="number" class="form-control" name="nilai_pembilang" placeholder="Jika ribuan, masukkan angka tanpa tanda pemisah titik" value="${parseFloat(report.nilai_pembilang) || ''}">
+                    <input type="number" step="any" class="form-control" name="nilai_pembilang" placeholder="Jika ribuan, masukkan angka tanpa tanda pemisah titik" value="${parseFloat(report.nilai_pembilang) || ''}">
                 </div>
                 <div class="form-group col-md-6 mt-3">
                     <label for="nilai_penyebut" class="form-label">${item.definisi_penyebut}</label>
-                    <input type="number" class="form-control" name="nilai_penyebut" placeholder="Jika ribuan, masukkan angka tanpa tanda pemisah titik" value="${parseFloat(report.nilai_penyebut) || ''}">
+                    <input type="number" step="any" class="form-control" name="nilai_penyebut" placeholder="Jika ribuan, masukkan angka tanpa tanda pemisah titik" value="${parseFloat(report.nilai_penyebut) || ''}">
                 </div>
             `;
         } else if (item.calculation_type === 'checklist') {
@@ -161,7 +161,7 @@
             container.innerHTML = `
                 <div class="form-group col-md-6 mt-3">
                     <label for="capaian" class="form-label">Capaian</label>
-                    <input type="number" class="form-control" name="capaian" placeholder="Jika ribuan, masukkan angka tanpa tanda pemisah titik" value="${parseFloat(report.capaian) || ''}">
+                    <input type="number" step="any" class="form-control" name="capaian" placeholder="Jika ribuan, masukkan angka tanpa tanda pemisah titik" value="${parseFloat(report.capaian) || ''}">
                 </div>
             `;
         }
