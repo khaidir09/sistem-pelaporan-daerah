@@ -82,6 +82,11 @@ class LaporanController extends Controller
                 $nilaiPenyebut = $request->nilai_penyebut;
                 $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut) * 100 : 0;
                 break;
+            case 'deviasi':
+                $nilaiPembilang = $request->nilai_pembilang;
+                $nilaiPenyebut = $request->nilai_penyebut;
+                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut - 1) * 100 : 0;
+                break;
             case 'checklist':
                 $checklistAnswers = $request->checklist;
                 $yesCount = count(array_filter($checklistAnswers, fn($val) => $val == 1));
@@ -159,6 +164,11 @@ class LaporanController extends Controller
                 $nilaiPembilang = $request->nilai_pembilang;
                 $nilaiPenyebut = $request->nilai_penyebut;
                 $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut) * 100 : 0;
+                break;
+            case 'deviasi':
+                $nilaiPembilang = $request->nilai_pembilang;
+                $nilaiPenyebut = $request->nilai_penyebut;
+                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut - 1) * 100 : 0;
                 break;
             case 'checklist':
                 $checklistAnswers = $request->checklist;

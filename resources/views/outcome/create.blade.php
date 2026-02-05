@@ -53,6 +53,7 @@
                 <option value="formula">Formula</option>
                 <option value="checklist">Checklist</option>
                 <option value="direct_input">Input Langsung</option>
+                <option value="deviasi">Deviasi</option>
             </select>
         </div>
 
@@ -108,7 +109,7 @@
             checklistQuestions.style.display = 'none';
 
             // Tampilkan elemen berdasarkan tipe kalkulasi yang dipilih
-            if (selectedType === 'formula') {
+            if (selectedType === 'formula' || selectedType === 'deviasi') {
                 formulaInputs.forEach(input => input.closest('.form-group').style.display = 'block');
             } else if (selectedType === 'checklist') {
                 checklistQuestions.style.display = 'block';

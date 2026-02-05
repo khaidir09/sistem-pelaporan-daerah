@@ -31,7 +31,7 @@ class OutcomeController extends Controller
             'calculation_type' => $request->calculation_type,
         ];
 
-        if ($request->calculation_type === 'formula') {
+        if ($request->calculation_type === 'formula' || $request->calculation_type === 'deviasi') {
             $data['definisi_pembilang'] = $request->definisi_pembilang;
             $data['definisi_penyebut'] = $request->definisi_penyebut;
         } elseif ($request->calculation_type === 'checklist') {
@@ -68,7 +68,7 @@ class OutcomeController extends Controller
             'calculation_meta' => null,
         ];
 
-        if ($request->calculation_type === 'formula') {
+        if ($request->calculation_type === 'formula' || $request->calculation_type === 'deviasi') {
             $data['definisi_pembilang'] = $request->definisi_pembilang;
             $data['definisi_penyebut'] = $request->definisi_penyebut;
         } elseif ($request->calculation_type === 'checklist') {
