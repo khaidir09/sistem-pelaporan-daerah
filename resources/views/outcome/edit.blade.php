@@ -53,6 +53,7 @@
                 <option value="formula" {{ $ikkMaster->calculation_type === 'formula' ? 'selected' : '' }}>Formula</option>
                 <option value="checklist" {{ $ikkMaster->calculation_type === 'checklist' ? 'selected' : '' }}>Checklist</option>
                 <option value="direct_input" {{ $ikkMaster->calculation_type === 'direct_input' ? 'selected' : '' }}>Input Langsung</option>
+                <option value="deviasi" {{ $ikkMaster->calculation_type === 'deviasi' ? 'selected' : '' }}>Deviasi</option>
             </select>
         </div>
 
@@ -121,7 +122,7 @@
             formulaInputs.forEach(input => input.closest('.form-group').style.display = 'none');
             checklistQuestions.style.display = 'none';
 
-            if (selectedType === 'formula') {
+            if (selectedType === 'formula' || selectedType === 'deviasi') {
                 formulaInputs.forEach(input => input.closest('.form-group').style.display = 'block');
             } else if (selectedType === 'checklist') {
                 checklistQuestions.style.display = 'block';
