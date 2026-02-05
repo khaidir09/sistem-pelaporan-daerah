@@ -124,7 +124,7 @@
         
         container.innerHTML = '';
 
-        if (item.calculation_type === 'formula') {
+        if (item.calculation_type === 'formula' || item.calculation_type === 'deviasi') {
             container.innerHTML = `
                 <div class="form-group col-md-6 mt-3">
                     <label for="nilai_pembilang" class="form-label">${item.definisi_pembilang}</label>
