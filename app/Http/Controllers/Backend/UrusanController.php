@@ -12,13 +12,13 @@ class UrusanController extends Controller
     public function index()
     {
         $matter = Matter::all();
-        return view('urusan.index', compact('matter'));
+        $categories = MatterCategory::all();
+        return view('urusan.index', compact('matter', 'categories'));
     }
 
     public function create()
     {
-        $categories = MatterCategory::all();
-        return view('urusan.create', compact('categories'));
+        //
     }
 
     public function store(Request $request)

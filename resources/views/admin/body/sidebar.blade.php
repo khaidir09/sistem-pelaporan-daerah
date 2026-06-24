@@ -45,6 +45,9 @@
                         </a>
                         <div class="collapse {{ Request::is('master*') ? 'show' : '' }}" id="Master">
                             <ul class="nav-second-level">
+                                <li class="{{ Request::is('master/category-matter*') ? 'active' : '' }}">
+                                    <a href="{{ route('category_matter.index') }}" class="tp-link">Kategori Urusan</a>
+                                </li>
                                 <li class="{{ Request::is('master/urusan*') ? 'active' : '' }}">
                                     <a href="{{ route('urusan.index') }}" class="tp-link">Urusan</a>
                                 </li>

@@ -38,9 +38,12 @@
                             </tr>
                             </thead>
                             <tbody>
+                            @php
+                                $i = 1;
+                            @endphp
                             @foreach ($ikkMaster as $key=> $item) 
                                 <tr>
-                                    <td>{{ $item->id }}</td>
+                                    <td>{{ $i++ }}</td>
                                     <td>{{ $item->matter->category->id }}.{{ $item->matter->kode_urusan }}.{{ $item->urutan }}</td>
                                     <td>{{ $item->matter->name }}</td>
                                     <td>{{ $item->ikk_outcome }}</td>

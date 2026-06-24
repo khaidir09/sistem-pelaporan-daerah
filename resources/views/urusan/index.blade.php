@@ -83,24 +83,12 @@
                     </div>
                     <div class="form-group mb-3 col-md-12">
                         <label for="category" class="form-label">Kategori Urusan</label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="category_id" id="category1" value="1" checked>
-                            <label class="form-check-label" for="category1">
-                                Urusan Pemerintahan Wajib Berkaitan Pelayanan Dasar
-                            </label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="category_id" id="category2" value="2">
-                            <label class="form-check-label" for="category2">
-                                Urusan Pemerintahan Wajib Tidak Berkaitan Pelayanan Dasar
-                            </label>
-                        </div>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="category_id" id="category3" value="3">
-                            <label class="form-check-label" for="category3">
-                                Urusan Pilihan
-                            </label>
-                        </div>
+                        <select name="category_id" class="form-select" id="category">
+                            <option value="">Pilih Kategori Urusan</option>
+                            @foreach ($categories as $category)
+                                <option value="{{ $category->id }}">{{ $category->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="modal-footer"> 
                         <button type="submit" class="btn btn-primary">Simpan</button>

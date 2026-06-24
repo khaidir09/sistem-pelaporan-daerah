@@ -1,17 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\Backend\RoleController;
-use App\Http\Controllers\Backend\SkpdController;
-use App\Http\Controllers\Backend\UrusanController;
+use App\Http\Controllers\Backend\AgencyMatterController;
+use App\Http\Controllers\Backend\CategoryMatterController;
 use App\Http\Controllers\Backend\LaporanController;
 use App\Http\Controllers\Backend\OutcomeController;
+use App\Http\Controllers\Backend\RoleController;
+use App\Http\Controllers\Backend\SkpdController;
 use App\Http\Controllers\Backend\SupplierController;
 use App\Http\Controllers\Backend\SystemSettingController;
-use App\Http\Controllers\Backend\AgencyMatterController;
+use App\Http\Controllers\Backend\UrusanController;
 use App\Http\Controllers\Pengawas\LaporanPengawasController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('auth.login');
@@ -48,6 +49,14 @@ Route::middleware('auth')->group(function () {
 
     // Route::resource('master/urusan', UrusanController::class);
     // Route::post('/update/urusan', [UrusanController::class, 'update'])->name('update.urusan');
+
+    Route::controller(CategoryMatterController::class)->group(function () {
+        Route::get('/master/category-matter', 'index')->name('category_matter.index');
+        Route::post('/master/category-matter/store', 'store')->name('category_matter.store');
+        Route::get('/master/edit/category-matter/{id}', 'edit')->name('category_matter.edit');
+        Route::post('/master/category-matter/update/{id}', 'update')->name('category_matter.update');
+        Route::get('/master/category-matter/delete/{id}', 'destroy')->name('category_matter.destroy');
+    });
 
     Route::controller(UrusanController::class)->group(function () {
         Route::get('/master/urusan', 'index')->name('urusan.index');
