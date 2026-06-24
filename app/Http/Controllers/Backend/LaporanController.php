@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Backend;
 
-use App\Models\Report;
 use App\Models\IkkMaster;
 use App\Models\IkkReport;
 use Illuminate\Http\Request;
@@ -20,7 +19,7 @@ class LaporanController extends Controller
         $ikkMaster = []; // Inisialisasi variabel
 
         if ($user->hasRole('User')) {
-            $ikkMaster = IkkMaster::with('agencies')
+            $ikkMaster = IkkMaster::with('agencies', 'ikkReports')
                 ->whereHas('agencies', function ($query) use ($user) {
                     $query->where('agency_id', $user->agency_id);
                 })

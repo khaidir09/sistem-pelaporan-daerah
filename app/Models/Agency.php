@@ -8,7 +8,7 @@ class Agency extends Model
 {
     protected $guarded = [];
 
-    public function matters()
+    public function ikkMaster()
     {
         return $this->belongsToMany(IkkMaster::class, 'agency_ikk_master', 'agency_id', 'ikk_master_id');
     }

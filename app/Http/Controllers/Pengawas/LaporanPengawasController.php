@@ -18,7 +18,7 @@ class LaporanPengawasController extends Controller
 
         $user = Auth::user();
         $skpd = $user->agency;
-        $relevantMatterIds = $skpd->matters()->pluck('matters.id');
+        $relevantMatterIds = $skpd->ikkMaster()->pluck('ikk_masters.id');
         $ikkMaster = IkkMaster::whereHas('matter', function ($query) use ($relevantMatterIds) {
             $query->whereIn('id', $relevantMatterIds);
         })->get();
