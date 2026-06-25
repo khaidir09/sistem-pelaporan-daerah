@@ -40,6 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::controller(SystemSettingController::class)->group(function () {
         Route::get('/setting/system', 'index')->name('system.setting.index');
         Route::post('/setting/system/update', 'update')->name('system.setting.update');
+        Route::post('/setting/system/scheme', 'updateScheme')->name('system.setting.scheme');
     });
 });
 

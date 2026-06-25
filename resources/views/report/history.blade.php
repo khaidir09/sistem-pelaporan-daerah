@@ -29,6 +29,7 @@
                                     <th>No.</th>
                                     <th>Urusan</th>
                                     <th>IKK Outcome</th>
+                                    <th class="text-center">Periode</th>
                                     <th>Status Laporan</th>
                                     <th>Tanggal Dibuat</th>
                                 </tr>
@@ -39,6 +40,16 @@
                                             <td>{{ $key + 1 }}</td>
                                             <td>{{ $report->ikkReport->ikkMaster->matter->name }}</td>
                                             <td>{{ $report->ikkReport->ikkMaster->ikk_outcome }}</td>
+                                            <td class="text-center">
+                                                @php
+                                                    $pLabel = match($report->ikkReport->period) {
+                                                        'TW1' => 'Triwulan 1', 'TW2' => 'Triwulan 2',
+                                                        'TW3' => 'Triwulan 3', 'TW4' => 'Triwulan 4',
+                                                        default => 'Tahunan',
+                                                    };
+                                                @endphp
+                                                <span class="badge {{ $report->ikkReport->period === 'annual' ? 'bg-dark' : 'bg-secondary' }}">{{ $pLabel }}</span>
+                                            </td>
                                             @if ($report->status == 'Revisi')
                                                 <td>
                                                     <span class="badge bg-danger">{{ $report->status }} ({{ $report->keterangan }})</span>

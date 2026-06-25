@@ -91,6 +91,7 @@
                                 <th>SKPD</th>
                                 <th>Urusan</th>
                                 <th>Outcome</th>
+                                <th class="text-center">Periode</th>
                                 <th>Status</th>
                                 <th>Tanggal Kirim</th>
                                 <th>Aksi</th>
@@ -102,6 +103,16 @@
                                     <th>{{ $item->user->agency->name }}</th>
                                     <td>{{ $item->ikkMaster->matter->name }}</td>
                                     <td><span class="text-primary">({{ $item->ikkMaster->matter->category_id }}.{{ $item->ikkMaster->matter->kode_urusan }}.{{ $item->ikkMaster->urutan }})</span> {{ $item->ikkMaster->ikk_outcome }}</td>
+                                    <td class="text-center">
+                                        @php
+                                            $pLabel = match($item->period) {
+                                                'TW1' => 'Triwulan 1', 'TW2' => 'Triwulan 2',
+                                                'TW3' => 'Triwulan 3', 'TW4' => 'Triwulan 4',
+                                                default => 'Tahunan',
+                                            };
+                                        @endphp
+                                        <span class="badge {{ $item->period === 'annual' ? 'bg-dark' : 'bg-secondary' }}">{{ $pLabel }}</span>
+                                    </td>
                                     <td>
                                         @if ($item->status === 'Revisi')
                                             <span class="badge bg-danger">Revisi</span>
@@ -264,9 +275,9 @@
         $("#datatable").dataTable({
             "columnDefs": [{
                 "sortable": false,
-                "targets": [5]
+                "targets": [6]
             }],
-            "order": [[0, "asc"]]
+            "order": [[5, "asc"]]
         });
     </script>
 @endpush

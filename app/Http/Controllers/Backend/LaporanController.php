@@ -13,121 +13,125 @@ use Illuminate\Support\Facades\Auth;
 
 class LaporanController extends Controller
 {
+    private function getReportScheme(int $year): string
+    {
+        $setting = SystemSetting::where('key', 'report_scheme_' . $year)->first();
+        return $setting ? $setting->value : 'annual';
+    }
+
     public function index()
     {
         $user = Auth::user();
-        $ikkMaster = []; // Inisialisasi variabel
+        $year = (int) date('Y');
+        $scheme = $this->getReportScheme($year);
 
         if ($user->hasRole('User')) {
-            $ikkMaster = IkkMaster::with('agencies', 'ikkReports')
-                ->whereHas('agencies', function ($query) use ($user) {
-                    $query->where('agency_id', $user->agency_id);
-                })
+            $ikkMaster = IkkMaster::with([
+                'agencies',
+                'ikkReports' => fn($q) => $q->where('user_id', $user->id)->where('year', $year),
+            ])
+                ->whereHas('agencies', fn($q) => $q->where('agency_id', $user->agency_id))
                 ->get();
         } else {
-            $ikkMaster = IkkMaster::with('matter.agencies')->get();
+            $ikkMaster = IkkMaster::with([
+                'matter.agencies',
+                'ikkReports' => fn($q) => $q->where('year', $year),
+            ])->get();
         }
-        return view('report.index', compact('ikkMaster'));
+
+        return view('report.index', compact('ikkMaster', 'scheme', 'year'));
     }
 
     public function create($id)
     {
         $reportLockStatus = SystemSetting::where('key', 'report_lock_status')->first();
         if ($reportLockStatus && $reportLockStatus->value == 'Locked') {
-            $notification = array(
-                'message' => 'Akses laporan sedang dikunci',
-                'alert-type' => 'error'
-            );
+            $notification = ['message' => 'Akses laporan sedang dikunci', 'alert-type' => 'error'];
             return redirect()->back()->with($notification);
         }
+
         $item = IkkMaster::findOrFail($id);
-        return view('report.create', compact('item'));
+        $year = (int) date('Y');
+        $scheme = $this->getReportScheme($year);
+        $user = Auth::user();
+
+        $activePeriod = request('period', 'annual');
+        if (!in_array($activePeriod, IkkReport::PERIODS)) {
+            $activePeriod = 'annual';
+        }
+
+        $existingReports = [];
+        if ($scheme === 'quarterly') {
+            $existingReports = IkkReport::where('ikk_master_id', $item->id)
+                ->where('user_id', $user->id)
+                ->where('year', $year)
+                ->get()
+                ->keyBy('period');
+        }
+
+        return view('report.create', compact('item', 'scheme', 'activePeriod', 'existingReports', 'year'));
     }
 
     public function store(Request $request)
     {
         $reportLockStatus = SystemSetting::where('key', 'report_lock_status')->first();
         if ($reportLockStatus && $reportLockStatus->value == 'Locked') {
-            $notification = array(
-                'message' => 'Akses laporan sedang dikunci',
-                'alert-type' => 'error'
-            );
+            $notification = ['message' => 'Akses laporan sedang dikunci', 'alert-type' => 'error'];
             return redirect()->back()->with($notification);
         }
+
         $user = Auth::user();
-        $year = date('Y');
+        $year = (int) date('Y');
         $item = IkkMaster::findOrFail($request->ikk_master_id);
+        $scheme = $this->getReportScheme($year);
+
+        $period = $request->input('period', 'annual');
+        if (!in_array($period, IkkReport::PERIODS)) {
+            $period = 'annual';
+        }
+        if ($scheme === 'annual') {
+            $period = 'annual';
+        }
+
+        $duplicate = IkkReport::where('ikk_master_id', $item->id)
+            ->where('user_id', $user->id)
+            ->where('year', $year)
+            ->where('period', $period)
+            ->exists();
+
+        if ($duplicate) {
+            $notification = ['message' => 'Laporan untuk periode ini sudah ada', 'alert-type' => 'error'];
+            return redirect()->back()->with($notification);
+        }
 
         $fileName = null;
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-
-            // 2. Buat nama file yang unik (contoh: 178456982.pdf)
             $agencyName = Str::slug($user->agency->name);
-            $fileName = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . $agencyName . '_' . $year . '.' . $file->getClientOriginalExtension();
-
-            // 3. Pindahkan file ke public/upload/laporan
+            $periodSuffix = $period !== 'annual' ? '_' . strtolower($period) : '';
+            $fileName = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . $agencyName . '_' . $year . $periodSuffix . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('upload/laporan'), $fileName);
         }
 
-        $capaian = 0;
-        $nilaiPembilang = null;
-        $nilaiPenyebut = null;
-        $checklistAnswers = null;
-
-        switch ($item->calculation_type) {
-            case 'formula':
-                $nilaiPembilang = $request->nilai_pembilang;
-                $nilaiPenyebut = $request->nilai_penyebut;
-                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut) * 100 : 0;
-                break;
-            case 'deviasi':
-                $nilaiPembilang = $request->nilai_pembilang;
-                $nilaiPenyebut = $request->nilai_penyebut;
-                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut - 1) * 100 : 0;
-                break;
-            case 'checklist':
-                $checklistAnswers = $request->checklist;
-                $yesCount = count(array_filter($checklistAnswers, fn($val) => $val == 1));
-                $capaian = $yesCount;
-                break;
-            case 'direct_input':
-                $capaian = $request->capaian;
-                break;
-        }
+        [$capaian, $nilaiPembilang, $nilaiPenyebut, $checklistAnswers] = $this->calculateCapaian($request, $item);
 
         $report = IkkReport::create([
-            'ikk_master_id' => $request->ikk_master_id,
-            'user_id' => $user->id,
-            'ikk_output' => $request->ikk_output,
-            'year' => $year,
+            'ikk_master_id' => $item->id,
+            'user_id'       => $user->id,
+            'ikk_output'    => $request->ikk_output,
+            'year'          => $year,
+            'period'        => $period,
             'nilai_pembilang' => $nilaiPembilang,
-            'nilai_penyebut' => $nilaiPenyebut,
-            'capaian' => $capaian,
-            'file' => $fileName,
-            'status' => 'Dikirim',
-            'input_data' => $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null
+            'nilai_penyebut'  => $nilaiPenyebut,
+            'capaian'         => $capaian,
+            'file'            => $fileName,
+            'status'          => 'Dikirim',
+            'input_data'      => $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null,
         ]);
 
-        $dataSnapshot = $report->toArray();
-        $dataSnapshot['ikk_output'] = $request->ikk_output;
-        $dataSnapshot['nilai_pembilang'] = $nilaiPembilang;
-        $dataSnapshot['nilai_penyebut'] = $nilaiPenyebut;
-        $dataSnapshot['capaian'] = $capaian;
-        $dataSnapshot['input_data'] = $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null;
+        $this->createHistory($report, $user->id, 'Dikirim', null, $nilaiPembilang, $nilaiPenyebut, $capaian, $checklistAnswers, $item, $request->ikk_output);
 
-        ReportHistory::create([
-            'ikk_report_id' => $report->id,
-            'user_id' => $user->id,
-            'status' => 'Dikirim',
-            'keterangan' => null,
-            'data_snapshot' => json_encode($dataSnapshot),
-        ]);
-
-        $notification = array(
-            'message' => 'Laporan IKK berhasil ditambahkan',
-            'alert-type' => 'success'
-        );
+        $notification = ['message' => 'Laporan IKK berhasil ditambahkan', 'alert-type' => 'success'];
         return redirect()->route('laporan.index')->with($notification);
     }
 
@@ -135,68 +139,53 @@ class LaporanController extends Controller
     {
         $reportLockStatus = SystemSetting::where('key', 'report_lock_status')->first();
         $report = IkkReport::findOrFail($id);
-        return view('report.edit', compact('report', 'reportLockStatus'));
+        $year = (int) $report->year;
+        $scheme = $this->getReportScheme($year);
+        $user = Auth::user();
+
+        $existingReports = [];
+        if ($scheme === 'quarterly') {
+            $existingReports = IkkReport::where('ikk_master_id', $report->ikk_master_id)
+                ->where('user_id', $user->id)
+                ->where('year', $year)
+                ->get()
+                ->keyBy('period');
+        }
+
+        return view('report.edit', compact('report', 'reportLockStatus', 'scheme', 'existingReports', 'year'));
     }
 
     public function update(Request $request, string $id)
     {
         $reportLockStatus = SystemSetting::where('key', 'report_lock_status')->first();
         if ($reportLockStatus && $reportLockStatus->value == 'Locked') {
-            $notification = array(
-                'message' => 'Akses laporan sedang dikunci',
-                'alert-type' => 'error'
-            );
+            $notification = ['message' => 'Akses laporan sedang dikunci', 'alert-type' => 'error'];
             return redirect()->back()->with($notification);
         }
+
         $report = IkkReport::findOrFail($id);
         $user = Auth::user();
-        $year = date('Y');
-
+        $year = (int) $report->year;
         $item = $report->ikkMaster;
-        $capaian = 0;
-        $nilaiPembilang = null;
-        $nilaiPenyebut = null;
-        $checklistAnswers = null;
 
-        switch ($item->calculation_type) {
-            case 'formula':
-                $nilaiPembilang = $request->nilai_pembilang;
-                $nilaiPenyebut = $request->nilai_penyebut;
-                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut) * 100 : 0;
-                break;
-            case 'deviasi':
-                $nilaiPembilang = $request->nilai_pembilang;
-                $nilaiPenyebut = $request->nilai_penyebut;
-                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut - 1) * 100 : 0;
-                break;
-            case 'checklist':
-                $checklistAnswers = $request->checklist;
-                $yesCount = count(array_filter($checklistAnswers, fn($val) => $val == 1));
-                $capaian = $yesCount;
-                break;
-            case 'direct_input':
-                $capaian = $request->capaian;
-                break;
-        }
+        [$capaian, $nilaiPembilang, $nilaiPenyebut, $checklistAnswers] = $this->calculateCapaian($request, $item);
 
         $report->update([
-            'ikk_master_id' => $report->ikk_master_id,
-            'user_id' => $user->id,
-            'ikk_output' => $request->ikk_output,
-            'year' => $year,
+            'user_id'         => $user->id,
+            'ikk_output'      => $request->ikk_output,
             'nilai_pembilang' => $nilaiPembilang,
-            'nilai_penyebut' => $nilaiPenyebut,
-            'capaian' => $capaian,
-            'input_data' => $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null,
-            'status' => 'Dikirim Ulang'
+            'nilai_penyebut'  => $nilaiPenyebut,
+            'capaian'         => $capaian,
+            'input_data'      => $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null,
+            'status'          => 'Dikirim Ulang',
         ]);
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-
             $agencyName = Str::slug($user->agency->name);
-            $fileName = $report->ikkMaster->matter->category_id . '.' . $report->ikkMaster->matter->kode_urusan . '.' . $report->ikkMaster->urutan . '_' . $agencyName . '_' . $year . '.' . $file->getClientOriginalExtension();
-
+            $period = $report->period;
+            $periodSuffix = $period !== 'annual' ? '_' . strtolower($period) : '';
+            $fileName = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . $agencyName . '_' . $year . $periodSuffix . '.' . $file->getClientOriginalExtension();
             $file->move(public_path('upload/laporan'), $fileName);
 
             if ($report->file && $report->file != $fileName && file_exists(public_path('upload/laporan/' . $report->file))) {
@@ -206,25 +195,9 @@ class LaporanController extends Controller
             $report->update(['file' => $fileName]);
         }
 
-        $dataSnapshot = $report->toArray();
-        $dataSnapshot['ikk_output'] = $request->ikk_output;
-        $dataSnapshot['nilai_pembilang'] = $nilaiPembilang;
-        $dataSnapshot['nilai_penyebut'] = $nilaiPenyebut;
-        $dataSnapshot['capaian'] = $capaian;
-        $dataSnapshot['input_data'] = $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null;
+        $this->createHistory($report, $user->id, 'Dikirim Ulang', null, $nilaiPembilang, $nilaiPenyebut, $capaian, $checklistAnswers, $item, $request->ikk_output);
 
-        ReportHistory::create([
-            'ikk_report_id' => $report->id,
-            'user_id' => $user->id,
-            'status' => 'Dikirim Ulang',
-            'keterangan' => null,
-            'data_snapshot' => json_encode($dataSnapshot),
-        ]);
-
-        $notification = array(
-            'message' => 'Laporan IKK berhasil diperbarui',
-            'alert-type' => 'success'
-        );
+        $notification = ['message' => 'Laporan IKK berhasil diperbarui', 'alert-type' => 'success'];
         return redirect()->route('laporan.index')->with($notification);
     }
 
@@ -243,10 +216,7 @@ class LaporanController extends Controller
     {
         $reportLockStatus = SystemSetting::where('key', 'report_lock_status')->first();
         if ($reportLockStatus && $reportLockStatus->value == 'Locked') {
-            $notification = array(
-                'message' => 'Akses laporan sedang dikunci',
-                'alert-type' => 'error'
-            );
+            $notification = ['message' => 'Akses laporan sedang dikunci', 'alert-type' => 'error'];
             return redirect()->back()->with($notification);
         }
 
@@ -254,10 +224,56 @@ class LaporanController extends Controller
         ReportHistory::where('ikk_report_id', $report->id)->delete();
         $report->delete();
 
-        $notification = array(
-            'message' => 'Laporan IKK berhasil dihapus',
-            'alert-type' => 'success'
-        );
+        $notification = ['message' => 'Laporan IKK berhasil dihapus', 'alert-type' => 'success'];
         return redirect()->back()->with($notification);
+    }
+
+    private function calculateCapaian(Request $request, IkkMaster $item): array
+    {
+        $capaian = 0;
+        $nilaiPembilang = null;
+        $nilaiPenyebut = null;
+        $checklistAnswers = null;
+
+        switch ($item->calculation_type) {
+            case 'formula':
+                $nilaiPembilang = $request->nilai_pembilang;
+                $nilaiPenyebut = $request->nilai_penyebut;
+                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut) * 100 : 0;
+                break;
+            case 'deviasi':
+                $nilaiPembilang = $request->nilai_pembilang;
+                $nilaiPenyebut = $request->nilai_penyebut;
+                $capaian = $nilaiPenyebut != 0 ? ($nilaiPembilang / $nilaiPenyebut - 1) * 100 : 0;
+                break;
+            case 'checklist':
+                $checklistAnswers = $request->checklist;
+                $yesCount = count(array_filter($checklistAnswers, fn($val) => $val == 1));
+                $capaian = $yesCount;
+                break;
+            case 'direct_input':
+                $capaian = $request->capaian;
+                break;
+        }
+
+        return [$capaian, $nilaiPembilang, $nilaiPenyebut, $checklistAnswers];
+    }
+
+    private function createHistory(IkkReport $report, int $userId, string $status, ?string $keterangan, $nilaiPembilang, $nilaiPenyebut, $capaian, $checklistAnswers, IkkMaster $item, string $ikkOutput): void
+    {
+        $dataSnapshot = $report->toArray();
+        $dataSnapshot['ikk_output'] = $ikkOutput;
+        $dataSnapshot['nilai_pembilang'] = $nilaiPembilang;
+        $dataSnapshot['nilai_penyebut'] = $nilaiPenyebut;
+        $dataSnapshot['capaian'] = $capaian;
+        $dataSnapshot['input_data'] = $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null;
+
+        ReportHistory::create([
+            'ikk_report_id' => $report->id,
+            'user_id'       => $userId,
+            'status'        => $status,
+            'keterangan'    => $keterangan,
+            'data_snapshot' => json_encode($dataSnapshot),
+        ]);
     }
 }

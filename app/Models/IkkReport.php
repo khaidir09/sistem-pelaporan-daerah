@@ -11,6 +11,8 @@ class IkkReport extends Model
     use SoftDeletes;
     protected $guarded = [];
 
+    const PERIODS = ['annual', 'TW1', 'TW2', 'TW3', 'TW4'];
+
     protected $casts = [
         'nilai_pembilang'   => 'float',
         'nilai_penyebut'    => 'float',

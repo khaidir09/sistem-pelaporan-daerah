@@ -3,17 +3,15 @@
 
 <div class="content">
 
-    <!-- Start Content-->
     <div class="container-xxl">
 
         <div class="py-3 d-flex align-items-sm-center flex-sm-row flex-column">
             <div class="flex-grow-1">
                 <h4 class="fs-18 fw-semibold m-0">Edit Laporan</h4>
             </div>
-
             <div class="text-end">
                 <ol class="breadcrumb m-0">
-                     <a href="{{ route('laporan.index') }}" class="btn btn-dark">Kembali</a>
+                    <a href="{{ route('laporan.index') }}" class="btn btn-dark">Kembali</a>
                 </ol>
             </div>
         </div>
@@ -30,7 +28,7 @@
             <div class="alert alert-success" role="alert">
                 Laporan ini telah disetujui.
             </div>
-        @elseif ($reportLockStatus->value == 'Locked')
+        @elseif ($reportLockStatus?->value == 'Locked')
             <div class="alert alert-danger" role="alert">
                 Sistem pelaporan sedang dikunci. Anda tidak dapat mengedit laporan saat ini.
             </div>
@@ -40,79 +38,103 @@
             </div>
         @endif
 
-        <!-- Form Validation -->
+        @if ($scheme === 'quarterly')
+            <ul class="nav nav-tabs mb-3">
+                @foreach (['TW1','TW2','TW3','TW4','annual'] as $p)
+                    @php
+                        $label = $p === 'annual' ? 'Tahunan' : $p;
+                        $existing = $existingReports->get($p);
+                        $isActive = $report->period === $p;
+                    @endphp
+                    <li class="nav-item">
+                        @if ($existing)
+                            <a class="nav-link {{ $isActive ? 'active' : '' }} text-success"
+                               href="{{ route('laporan.edit', $existing->id) }}">
+                                {{ $label }} &#10003;
+                            </a>
+                        @else
+                            <a class="nav-link"
+                               href="{{ route('laporan.create', $report->ikk_master_id) }}?period={{ $p }}">
+                                {{ $label }}
+                            </a>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
         <div class="row">
             <div class="col-xl-12">
                 <div class="card">
                     <div class="card-header bg-primary text-white">
-                        <h5 class="card-title mb-0">{{ $report->ikkMaster->ikk_outcome }}</h5>
+                        <h5 class="card-title mb-0">
+                            {{ $report->ikkMaster->ikk_outcome }}
+                            @if ($scheme === 'quarterly')
+                                &mdash; <span class="fw-normal">{{ $report->period === 'annual' ? 'Rekap Tahunan' : $report->period }}</span>
+                            @endif
+                        </h5>
                     </div>
-<div class="card-body">
-    <form id="myForm" action="{{ route('laporan.update', $report->id) }}" method="post" class="row g-3" enctype="multipart/form-data">
-        @csrf
+                    <div class="card-body">
+                        <form id="myForm" action="{{ route('laporan.update', $report->id) }}" method="post" class="row g-3" enctype="multipart/form-data">
+                            @csrf
 
-        <div class="form-group col-md-12">
-            <label for="ikk_output" class="form-label">Penjelasan</label>
-            <textarea class="form-control" name="ikk_output" id="ikk_output" cols="30" rows="5">{!! $report->ikk_output !!}</textarea>
-            @error('ikk_output')
-                <p class="text-danger">{{ $message }}</p>
-            @enderror
-        </div>
+                            <div class="form-group col-md-12">
+                                <label for="ikk_output" class="form-label">Penjelasan</label>
+                                <textarea class="form-control" name="ikk_output" id="ikk_output" cols="30" rows="5">{!! $report->ikk_output !!}</textarea>
+                                @error('ikk_output')
+                                    <p class="text-danger">{{ $message }}</p>
+                                @enderror
+                            </div>
 
-        <!-- Dynamic calculation inputs will be injected here -->
-        <div id="calculation-inputs" class="row"></div>
-        
-        <div class="form-group col-md-6 mt-3">
-            <label for="capaian" class="form-label">Capaian</label>
-            <input type="number" class="form-control" value="{{ $report->capaian }}" disabled readonly>
-        </div>
+                            <div id="calculation-inputs" class="row"></div>
 
-        <div class="form-group col-md-12">
-            <label for="file" class="form-label">File Bukti</label>
-            <input class="form-control" type="file" name="file" id="file" value="{{ $report->file }}">
-            @error('file')
-                <p class="text-danger">{{ $message }}</p>
-            @enderror
-        </div>
+                            <div class="form-group col-md-6 mt-3">
+                                <label for="capaian" class="form-label">Capaian</label>
+                                <input type="number" class="form-control" value="{{ $report->capaian }}" disabled readonly>
+                            </div>
 
-        <div class="form-group col-md-12">
-            @if($report->file)
-                <div class="mb-3">
-                    <label class="form-label">File Saat Ini:</label>
-                    <a href="{{ asset('upload/laporan/' . $report->file) }}" target="_blank" class="btn btn-info btn-sm">
-                        <i class="mdi mdi-eye"></i> Lihat File
-                    </a>
-                    <span class="ms-2">{{ $report->file }}</span>
+                            <div class="form-group col-md-12">
+                                <label for="file" class="form-label">File Bukti</label>
+                                <input class="form-control" type="file" name="file" id="file">
+                                @error('file')
+                                    <p class="text-danger">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div class="form-group col-md-12">
+                                @if($report->file)
+                                    <div class="mb-3">
+                                        <label class="form-label">File Saat Ini:</label>
+                                        <a href="{{ asset('upload/laporan/' . $report->file) }}" target="_blank" class="btn btn-info btn-sm">
+                                            <i class="mdi mdi-eye"></i> Lihat File
+                                        </a>
+                                        <span class="ms-2">{{ $report->file }}</span>
+                                    </div>
+                                @else
+                                    <p class="text-muted">Tidak ada file yang diunggah.</p>
+                                @endif
+                            </div>
+
+                            @if ($report->status === 'Disetujui')
+                                <div class="col-12 text-end">
+                                    <button class="btn btn-primary" type="submit" disabled>Simpan Perubahan</button>
+                                </div>
+                            @elseif ($reportLockStatus?->value == 'Locked')
+                                <div class="col-12 text-end">
+                                    <button class="btn btn-danger" type="submit" disabled>Sistem sedang dikunci.</button>
+                                </div>
+                            @else
+                                <div class="col-12 text-end">
+                                    <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+                                </div>
+                            @endif
+                        </form>
+                    </div>
                 </div>
-            @else
-                <p class="text-muted">Tidak ada file yang diunggah.</p>
-            @endif
+            </div>
         </div>
 
-        @if ($report->status === 'Disetujui')
-            <div class="col-12 text-end">
-                <button class="btn btn-primary" type="submit" disabled>Simpan Perubahan</button>
-            </div>
-        @elseif ($reportLockStatus->value == 'Locked')
-            <div class="col-12 text-end">
-                <button class="btn btn-danger" type="submit" disabled>Sistem sedang dikunci.</button>
-            </div>
-        @else
-            <div class="col-12 text-end">
-                <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
-            </div>
-        @endif
-    </form>
-</div> <!-- end card-body -->
-                </div> <!-- end card-->
-            </div> <!-- end col -->
-
-
-        </div>
-
-
-
-    </div> <!-- container-fluid -->
+    </div>
 
 </div>
 
@@ -121,7 +143,7 @@
         const report = @json($report);
         const item = @json($report->ikkMaster);
         const container = document.getElementById('calculation-inputs');
-        
+
         container.innerHTML = '';
 
         if (item.calculation_type === 'formula' || item.calculation_type === 'deviasi') {
@@ -157,7 +179,7 @@
                     container.appendChild(questionDiv);
                 });
             }
-        } else { // direct_input
+        } else {
             container.innerHTML = `
                 <div class="form-group col-md-6 mt-3">
                     <label for="capaian" class="form-label">Capaian</label>

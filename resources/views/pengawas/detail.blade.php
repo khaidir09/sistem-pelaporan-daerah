@@ -59,16 +59,84 @@
             </div>
         @endif
 
+        @if ($quarterlyReports->isNotEmpty())
+            <div class="row mb-3">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-secondary text-white">
+                            <h5 class="card-title mb-0">Capaian Triwulan (Konteks)</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Periode</th>
+                                            <th>Capaian</th>
+                                            @if ($report->ikkMaster->calculation_type === 'formula' || $report->ikkMaster->calculation_type === 'deviasi')
+                                                <th>{{ $report->ikkMaster->definisi_pembilang }}</th>
+                                                <th>{{ $report->ikkMaster->definisi_penyebut }}</th>
+                                            @endif
+                                            <th>Penjelasan</th>
+                                            <th>File</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (['TW1','TW2','TW3','TW4'] as $p)
+                                            @php $qr = $quarterlyReports->get($p); @endphp
+                                            <tr>
+                                                <td><span class="badge bg-secondary">{{ $p }}</span></td>
+                                                <td>{{ $qr ? (float)$qr->capaian : '-' }}</td>
+                                                @if ($report->ikkMaster->calculation_type === 'formula' || $report->ikkMaster->calculation_type === 'deviasi')
+                                                    <td>{{ $qr ? (float)$qr->nilai_pembilang : '-' }}</td>
+                                                    <td>{{ $qr ? (float)$qr->nilai_penyebut : '-' }}</td>
+                                                @endif
+                                                <td>{{ $qr ? Str::limit($qr->ikk_output, 80) : '-' }}</td>
+                                                <td>
+                                                    @if ($qr && $qr->file)
+                                                        <a href="{{ asset('upload/laporan/' . $qr->file) }}" target="_blank" class="btn btn-info btn-sm">Lihat</a>
+                                                    @else
+                                                        -
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         <div class="row">
             {{-- Kolom Kiri: Detail Laporan --}}
             <div class="col-lg-6">
                 <div class="card">
-                    <div class="card-header bg-primary text-white">
+                    <div class="card-header bg-primary text-white d-flex align-items-center justify-content-between">
                         <h5 class="card-title mb-0">{{ $report->ikkMaster->ikk_outcome }}</h5>
                     </div>
 
+                    @php
+                        $periodLabel = match($report->period) {
+                            'TW1' => 'Triwulan 1',
+                            'TW2' => 'Triwulan 2',
+                            'TW3' => 'Triwulan 3',
+                            'TW4' => 'Triwulan 4',
+                            default => 'Tahunan',
+                        };
+                    @endphp
+
                     <div class="card-body">
-                        {{-- Data laporan dibuat read-only --}}
+                        <div class="form-group mb-3">
+                            <label class="form-label text-muted small">Periode Laporan</label>
+                            <div>
+                                <span class="badge {{ $report->period === 'annual' ? 'bg-dark' : 'bg-primary' }} fs-13">
+                                    {{ $periodLabel }} ({{ $report->year }})
+                                </span>
+                            </div>
+                        </div>
                         <div class="form-group mb-3">
                             <label for="ikk_output" class="form-label">Penjelasan</label>
                             <textarea class="form-control" id="ikk_output" rows="5" disabled readonly>{!! $report->ikk_output !!}</textarea>

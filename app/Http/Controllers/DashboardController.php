@@ -81,7 +81,34 @@ class DashboardController extends Controller
                 $query->where('user_id', $user->id);
             })->latest()->take(5)->get();
 
-            return view('user.index', compact('user', 'totalUrusan', 'totalIndikator', 'laporanDibuat', 'laporanDisetujui', 'laporanRevisi', 'laporanMenunggu', 'reportLockStatus', 'skpdHistoryReport'));
+            $currentYear = (int) date('Y');
+            $schemeSetting = SystemSetting::where('key', 'report_scheme_' . $currentYear)->first();
+            $currentScheme = $schemeSetting ? $schemeSetting->value : 'annual';
+
+            $quarterlyProgress = collect();
+            if ($currentScheme === 'quarterly') {
+                $ikkList = IkkMaster::whereHas('agencies', fn($q) => $q->where('agency_id', $user->agency_id))->get();
+                $existingReports = IkkReport::where('user_id', $user->id)
+                    ->where('year', $currentYear)
+                    ->get()
+                    ->groupBy('ikk_master_id');
+
+                $quarterlyProgress = $ikkList->map(function ($ikk) use ($existingReports) {
+                    $reports = $existingReports->get($ikk->id, collect())->keyBy('period');
+                    return [
+                        'ikk'     => $ikk,
+                        'periods' => [
+                            'TW1'    => $reports->get('TW1'),
+                            'TW2'    => $reports->get('TW2'),
+                            'TW3'    => $reports->get('TW3'),
+                            'TW4'    => $reports->get('TW4'),
+                            'annual' => $reports->get('annual'),
+                        ],
+                    ];
+                });
+            }
+
+            return view('user.index', compact('user', 'totalUrusan', 'totalIndikator', 'laporanDibuat', 'laporanDisetujui', 'laporanRevisi', 'laporanMenunggu', 'reportLockStatus', 'skpdHistoryReport', 'currentScheme', 'currentYear', 'quarterlyProgress'));
         } elseif ($user->hasRole('APIP')) {
             return view('pengawas.index', compact('perluValidasi', 'sudahValidasi', 'dimintaPerbaikan', 'kirimUlang', 'data'));
         } else {

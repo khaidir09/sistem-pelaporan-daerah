@@ -115,6 +115,59 @@
             </div> <!-- end sales -->
         </div> <!-- end row -->
 
+        @if ($currentScheme === 'quarterly' && $quarterlyProgress->isNotEmpty())
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">Progres Triwulan {{ $currentYear }}</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>No. IKK</th>
+                                        <th>Outcome</th>
+                                        <th class="text-center">TW1</th>
+                                        <th class="text-center">TW2</th>
+                                        <th class="text-center">TW3</th>
+                                        <th class="text-center">TW4</th>
+                                        <th class="text-center">Tahunan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach ($quarterlyProgress as $row)
+                                        <tr>
+                                            <td>{{ $row['ikk']->matter->category_id }}.{{ $row['ikk']->matter->kode_urusan }}.{{ $row['ikk']->urutan }}</td>
+                                            <td>{{ Str::limit($row['ikk']->ikk_outcome, 60) }}</td>
+                                            @foreach (['TW1','TW2','TW3','TW4','annual'] as $p)
+                                                @php $r = $row['periods'][$p]; @endphp
+                                                <td class="text-center">
+                                                    @if ($r)
+                                                        @if ($r->status === 'Disetujui')
+                                                            <span class="badge bg-success">Disetujui</span>
+                                                        @elseif ($r->status === 'Revisi')
+                                                            <span class="badge bg-danger">Revisi</span>
+                                                        @else
+                                                            <span class="badge bg-info">Dikirim</span>
+                                                        @endif
+                                                    @else
+                                                        <span class="text-muted">—</span>
+                                                    @endif
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+
         {{-- Riwayat Laporan SKPD --}}
         <div class="row mt-4">
             <div class="col-12">

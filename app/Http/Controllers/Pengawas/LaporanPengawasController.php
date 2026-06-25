@@ -28,7 +28,18 @@ class LaporanPengawasController extends Controller
     public function show($id)
     {
         $report = IkkReport::findOrFail($id);
-        return view('pengawas.detail', compact('report'));
+
+        $quarterlyReports = collect();
+        if ($report->period === 'annual') {
+            $quarterlyReports = IkkReport::where('ikk_master_id', $report->ikk_master_id)
+                ->where('user_id', $report->user_id)
+                ->where('year', $report->year)
+                ->whereIn('period', ['TW1', 'TW2', 'TW3', 'TW4'])
+                ->get()
+                ->keyBy('period');
+        }
+
+        return view('pengawas.detail', compact('report', 'quarterlyReports'));
     }
 
     public function storeReviu(Request $request, string $id)

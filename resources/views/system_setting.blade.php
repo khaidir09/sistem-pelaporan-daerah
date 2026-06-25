@@ -4,7 +4,6 @@
 
 <div class="content">
 
-    <!-- Start Content-->
     <div class="container-xxl">
 
         <div class="py-3 d-flex align-items-sm-center flex-sm-row flex-column">
@@ -13,38 +12,108 @@
             </div>
         </div>
 
-        <!-- Form Validation -->
         <div class="row">
             <div class="col-xl-12">
+                <div class="card mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">Status Penguncian Laporan</h5>
+                    </div>
+                    <div class="card-body">
+                        <form action="{{ route('system.setting.update') }}" method="post" class="row g-3">
+                            @csrf
+                            <div class="form-group">
+                                <label for="report_lock_status" class="form-label">Status Penguncian Laporan</label>
+                                <select name="status" id="report_lock_status" class="form-select">
+                                    <option value="Unlocked" {{ $setting?->value == 'Unlocked' ? 'selected' : '' }}>Unlocked</option>
+                                    <option value="Locked" {{ $setting?->value == 'Locked' ? 'selected' : '' }}>Locked</option>
+                                </select>
+                            </div>
+                            <div class="col-12 text-end">
+                                <button class="btn btn-primary" type="submit">Simpan</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
                 <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">Skema Pelaporan per Tahun</h5>
+                    </div>
+                    <div class="card-body">
 
-<div class="card-body">
-    <form action="{{ route('system.setting.update') }}" method="post" class="row g-3">
-        @csrf
-        <div class="form-group">
-            <label for="report_lock_status" class="form-label">Status Penguncian Laporan</label>
-            <select name="status" id="report_lock_status" class="form-select">
-                <option value="Unlocked" {{ $setting?->value == 'Unlocked' ? 'selected' : '' }}>Unlocked</option>
-                <option value="Locked" {{ $setting?->value == 'Locked' ? 'selected' : '' }}>Locked</option>
-            </select>
+                        <div class="table-responsive mb-4">
+                            <table class="table table-bordered table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Tahun</th>
+                                        <th>Skema</th>
+                                        <th>Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @forelse ($schemes as $year => $scheme)
+                                        <tr>
+                                            <td>{{ $year }}</td>
+                                            <td>
+                                                @if ($scheme === 'quarterly')
+                                                    <span class="badge bg-info">Triwulan</span>
+                                                @else
+                                                    <span class="badge bg-secondary">Tahunan</span>
+                                                @endif
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-sm btn-dark btn-edit-scheme"
+                                                    data-year="{{ $year }}"
+                                                    data-scheme="{{ $scheme }}">
+                                                    Ubah
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="3" class="text-center text-muted">Belum ada konfigurasi skema.</td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <form action="{{ route('system.setting.scheme') }}" method="post" class="row g-3" id="schemeForm">
+                            @csrf
+                            <div class="col-md-4">
+                                <label for="scheme_year" class="form-label">Tahun</label>
+                                <input type="number" class="form-control" name="year" id="scheme_year"
+                                    min="2020" max="2100" placeholder="mis. 2027" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="scheme_value" class="form-label">Skema</label>
+                                <select name="scheme" id="scheme_value" class="form-select" required>
+                                    <option value="annual">Tahunan</option>
+                                    <option value="quarterly">Triwulan</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button class="btn btn-primary w-100" type="submit">Simpan Skema</button>
+                            </div>
+                        </form>
+
+                    </div>
+                </div>
+            </div>
         </div>
- 
-        <div class="col-12 text-end">
-            <button class="btn btn-primary" type="submit">Simpan</button>
-        </div>
-    </form>
-</div> <!-- end card-body -->
-                </div> <!-- end card-->
-            </div> <!-- end col -->
 
-          
-        </div>
-
-        
-
-    </div> <!-- container-fluid -->
+    </div>
 
 </div>
- 
+
+<script>
+document.querySelectorAll('.btn-edit-scheme').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        document.getElementById('scheme_year').value = this.dataset.year;
+        document.getElementById('scheme_value').value = this.dataset.scheme;
+        document.getElementById('schemeForm').scrollIntoView({ behavior: 'smooth' });
+    });
+});
+</script>
 
 @endsection
