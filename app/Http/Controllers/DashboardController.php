@@ -19,48 +19,47 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
 
+        $selectedYear = (int) session('selected_year', date('Y'));
+
         $jumlahSkpd = Agency::all()->count();
         $jumlahUrusan = Matter::all()->count();
-        $dibuat = IkkReport::where('year', date('Y'))
+        $dibuat = IkkReport::where('year', $selectedYear)
             ->count();
-        $disetujui = IkkReport::where('year', date('Y'))
+        $disetujui = IkkReport::where('year', $selectedYear)
             ->where('status', 'Disetujui')
             ->count();
-        $revisi = IkkReport::where('year', date('Y'))
+        $revisi = IkkReport::where('year', $selectedYear)
             ->where('status', 'Revisi')
             ->count();
-        $menunggu = IkkReport::where('year', date('Y'))
+        $menunggu = IkkReport::where('year', $selectedYear)
             ->whereIn('status', ['Dikirim', 'Dikirim Ulang'])
             ->count();
 
-        // Menghitung jumlah laporan yang sudah dibuat oleh pengguna pada tahun ini
         $laporanDibuat = IkkReport::where('user_id', $user->id)
-            ->where('year', date('Y'))
+            ->where('year', $selectedYear)
             ->count();
 
-        // Menghitung jumlah laporan yang sudah disetujui pada tahun ini 
         $laporanDisetujui = IkkReport::where('user_id', $user->id)
-            ->where('year', date('Y'))
+            ->where('year', $selectedYear)
             ->where('status', 'Disetujui')
             ->count();
 
-        // Menghitung jumlah laporan yang statusnya revisi pada tahun ini
         $laporanRevisi = IkkReport::where('user_id', $user->id)
-            ->where('year', date('Y'))
+            ->where('year', $selectedYear)
             ->where('status', 'Revisi')
             ->count();
 
         $laporanMenunggu = IkkReport::where('user_id', $user->id)
-            ->where('year', date('Y'))
+            ->where('year', $selectedYear)
             ->where('status', 'Dikirim')
             ->count();
 
-        $perluValidasi = IkkReport::where('status', 'Dikirim')->count();
-        $sudahValidasi = IkkReport::where('status', 'Disetujui')->count();
-        $dimintaPerbaikan = IkkReport::where('status', 'Revisi')->count();
-        $kirimUlang = IkkReport::where('status', 'Dikirim Ulang')->count();
+        $perluValidasi = IkkReport::where('year', $selectedYear)->where('status', 'Dikirim')->count();
+        $sudahValidasi = IkkReport::where('year', $selectedYear)->where('status', 'Disetujui')->count();
+        $dimintaPerbaikan = IkkReport::where('year', $selectedYear)->where('status', 'Revisi')->count();
+        $kirimUlang = IkkReport::where('year', $selectedYear)->where('status', 'Dikirim Ulang')->count();
 
-        $data = IkkReport::whereIn('status', ['Dikirim', 'Dikirim Ulang'])->latest()->get();
+        $data = IkkReport::where('year', $selectedYear)->whereIn('status', ['Dikirim', 'Dikirim Ulang'])->latest()->get();
 
         if ($user->hasRole('Super Admin')) {
             return view('admin.index', compact('jumlahUrusan', 'jumlahSkpd', 'dibuat', 'disetujui', 'revisi', 'menunggu', 'data'));
@@ -81,7 +80,7 @@ class DashboardController extends Controller
                 $query->where('user_id', $user->id);
             })->latest()->take(5)->get();
 
-            $currentYear = (int) date('Y');
+            $currentYear = $selectedYear;
             $schemeSetting = SystemSetting::where('key', 'report_scheme_' . $currentYear)->first();
             $currentScheme = $schemeSetting ? $schemeSetting->value : 'annual';
 

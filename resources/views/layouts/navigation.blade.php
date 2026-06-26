@@ -19,7 +19,23 @@
             </div>
 
             <!-- Settings Dropdown -->
-            <div class="hidden sm:flex sm:items-center sm:ms-6">
+            <div class="hidden sm:flex sm:items-center sm:ms-6 sm:gap-4">
+                @auth
+                <form method="POST" action="{{ route('year.switch') }}" class="flex items-center gap-1">
+                    @csrf
+                    <label for="year-selector" class="text-sm text-gray-500 whitespace-nowrap">Tahun:</label>
+                    <select id="year-selector" name="year" onchange="this.form.submit()"
+                        class="text-sm border border-gray-300 rounded-md px-2 py-1 text-gray-700 bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        @if (!empty($availableYears))
+                            @foreach ($availableYears as $yr)
+                                <option value="{{ $yr }}" {{ $selectedYear == $yr ? 'selected' : '' }}>{{ $yr }}</option>
+                            @endforeach
+                        @else
+                            <option value="{{ $selectedYear }}" selected>{{ $selectedYear }}</option>
+                        @endif
+                    </select>
+                </form>
+                @endauth
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-gray-500 bg-white hover:text-gray-700 focus:outline-none transition ease-in-out duration-150">

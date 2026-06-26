@@ -11,6 +11,7 @@ use App\Http\Controllers\Backend\SystemSettingController;
 use App\Http\Controllers\Backend\UrusanController;
 use App\Http\Controllers\Pengawas\LaporanPengawasController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\YearSwitchController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -41,7 +42,12 @@ Route::middleware('auth')->group(function () {
         Route::get('/setting/system', 'index')->name('system.setting.index');
         Route::post('/setting/system/update', 'update')->name('system.setting.update');
         Route::post('/setting/system/scheme', 'updateScheme')->name('system.setting.scheme');
+        Route::post('/setting/system/year', 'addYear')->name('system.setting.year.add');
+        Route::delete('/setting/system/year/{year}', 'removeYear')->name('system.setting.year.remove');
+        Route::patch('/setting/system/year/{year}/toggle', 'toggleYearActive')->name('system.setting.year.toggle');
     });
+
+    Route::post('/year/switch', [YearSwitchController::class, 'switch'])->name('year.switch');
 });
 
 

@@ -22,7 +22,7 @@ class LaporanController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $year = (int) date('Y');
+        $year = (int) session('selected_year', date('Y'));
         $scheme = $this->getReportScheme($year);
 
         if ($user->hasRole('User')) {
@@ -50,8 +50,16 @@ class LaporanController extends Controller
             return redirect()->back()->with($notification);
         }
 
+        $year = (int) session('selected_year', date('Y'));
+
+        $activeYearsSetting = SystemSetting::where('key', 'active_years')->first();
+        $activeYears = $activeYearsSetting ? (json_decode($activeYearsSetting->value, true) ?? []) : [];
+        if (!empty($activeYears) && !in_array($year, $activeYears)) {
+            $notification = ['message' => 'Pengisian laporan untuk tahun ' . $year . ' tidak dibuka', 'alert-type' => 'error'];
+            return redirect()->back()->with($notification);
+        }
+
         $item = IkkMaster::findOrFail($id);
-        $year = (int) date('Y');
         $scheme = $this->getReportScheme($year);
         $user = Auth::user();
 
@@ -81,7 +89,15 @@ class LaporanController extends Controller
         }
 
         $user = Auth::user();
-        $year = (int) date('Y');
+        $year = (int) session('selected_year', date('Y'));
+
+        $activeYearsSetting = SystemSetting::where('key', 'active_years')->first();
+        $activeYears = $activeYearsSetting ? (json_decode($activeYearsSetting->value, true) ?? []) : [];
+        if (!empty($activeYears) && !in_array($year, $activeYears)) {
+            $notification = ['message' => 'Pengisian laporan untuk tahun ' . $year . ' tidak dibuka', 'alert-type' => 'error'];
+            return redirect()->back()->with($notification);
+        }
+
         $item = IkkMaster::findOrFail($request->ikk_master_id);
         $scheme = $this->getReportScheme($year);
 

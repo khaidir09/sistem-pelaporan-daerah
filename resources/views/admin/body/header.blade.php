@@ -21,6 +21,23 @@
                     $profileData = App\Models\User::find($id);
                 @endphp            
 
+                <li class="d-flex align-items-center me-2">
+                    <form method="POST" action="{{ route('year.switch') }}" class="d-flex align-items-center gap-2">
+                        @csrf
+                        <label for="year-selector-header" class="text-muted small mb-0 text-nowrap">Tahun:</label>
+                        <select id="year-selector-header" name="year" onchange="this.form.submit()"
+                            class="form-select form-select-sm" style="width: auto; min-width: 80px;">
+                            @if (!empty($availableYears))
+                                @foreach ($availableYears as $yr)
+                                    <option value="{{ $yr }}" {{ $selectedYear == $yr ? 'selected' : '' }}>{{ $yr }}</option>
+                                @endforeach
+                            @else
+                                <option value="{{ $selectedYear }}" selected>{{ $selectedYear }}</option>
+                            @endif
+                        </select>
+                    </form>
+                </li>
+
                 <li class="dropdown notification-list topbar-dropdown">
                     <a class="nav-link dropdown-toggle nav-user me-0" data-bs-toggle="dropdown" href="#" role="button" aria-haspopup="false" aria-expanded="false">
                         <img src="{{ (!empty($profileData->photo)) ? url('upload/user_images/'.$profileData->photo) : url('upload/no_image.jpg') }}" alt="user-image" class="rounded-circle">

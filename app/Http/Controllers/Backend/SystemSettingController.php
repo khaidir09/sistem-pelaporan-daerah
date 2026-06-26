@@ -17,7 +17,13 @@ class SystemSettingController extends Controller
             ->mapWithKeys(fn($s) => [(int) str_replace('report_scheme_', '', $s->key) => $s->value])
             ->sortKeys();
 
-        return view('system_setting', compact('setting', 'schemes'));
+        $yearsSetting = SystemSetting::where('key', 'available_years')->first();
+        $activeYearsSetting = SystemSetting::where('key', 'active_years')->first();
+        $availableYears = $yearsSetting ? (json_decode($yearsSetting->value, true) ?? []) : [];
+        $activeYears = $activeYearsSetting ? (json_decode($activeYearsSetting->value, true) ?? []) : [];
+        sort($availableYears);
+
+        return view('system_setting', compact('setting', 'schemes', 'availableYears', 'activeYears'));
     }
 
     public function update(Request $request)
@@ -46,6 +52,76 @@ class SystemSettingController extends Controller
         );
 
         $notification = ['message' => 'Skema pelaporan tahun ' . $request->year . ' berhasil diperbarui', 'alert-type' => 'success'];
+        return redirect()->back()->with($notification);
+    }
+
+    public function addYear(Request $request)
+    {
+        $request->validate([
+            'year'   => 'required|integer|min:2020|max:2100',
+            'active' => 'sometimes|boolean',
+        ]);
+
+        $year = (int) $request->year;
+
+        $yearsSetting = SystemSetting::where('key', 'available_years')->first();
+        $years = $yearsSetting ? (json_decode($yearsSetting->value, true) ?? []) : [];
+
+        if (!in_array($year, $years)) {
+            $years[] = $year;
+            sort($years);
+            SystemSetting::updateOrCreate(['key' => 'available_years'], ['value' => json_encode($years)]);
+        }
+
+        if ($request->boolean('active')) {
+            $activeSetting = SystemSetting::where('key', 'active_years')->first();
+            $activeYears = $activeSetting ? (json_decode($activeSetting->value, true) ?? []) : [];
+            if (!in_array($year, $activeYears)) {
+                $activeYears[] = $year;
+                sort($activeYears);
+                SystemSetting::updateOrCreate(['key' => 'active_years'], ['value' => json_encode($activeYears)]);
+            }
+        }
+
+        $notification = ['message' => 'Tahun ' . $year . ' berhasil ditambahkan', 'alert-type' => 'success'];
+        return redirect()->back()->with($notification);
+    }
+
+    public function removeYear(int $year)
+    {
+        $yearsSetting = SystemSetting::where('key', 'available_years')->first();
+        if ($yearsSetting) {
+            $years = json_decode($yearsSetting->value, true) ?? [];
+            $years = array_values(array_filter($years, fn($y) => $y !== $year));
+            $yearsSetting->update(['value' => json_encode($years)]);
+        }
+
+        $activeSetting = SystemSetting::where('key', 'active_years')->first();
+        if ($activeSetting) {
+            $activeYears = json_decode($activeSetting->value, true) ?? [];
+            $activeYears = array_values(array_filter($activeYears, fn($y) => $y !== $year));
+            $activeSetting->update(['value' => json_encode($activeYears)]);
+        }
+
+        $notification = ['message' => 'Tahun ' . $year . ' berhasil dihapus dari konfigurasi', 'alert-type' => 'success'];
+        return redirect()->back()->with($notification);
+    }
+
+    public function toggleYearActive(int $year)
+    {
+        $activeSetting = SystemSetting::where('key', 'active_years')->first();
+        $activeYears = $activeSetting ? (json_decode($activeSetting->value, true) ?? []) : [];
+
+        if (in_array($year, $activeYears)) {
+            $activeYears = array_values(array_filter($activeYears, fn($y) => $y !== $year));
+        } else {
+            $activeYears[] = $year;
+            sort($activeYears);
+        }
+
+        SystemSetting::updateOrCreate(['key' => 'active_years'], ['value' => json_encode($activeYears)]);
+
+        $notification = ['message' => 'Status aktif tahun ' . $year . ' berhasil diubah', 'alert-type' => 'success'];
         return redirect()->back()->with($notification);
     }
 }
