@@ -12,4 +12,9 @@ class Agency extends Model
     {
         return $this->belongsToMany(IkkMaster::class, 'agency_ikk_master', 'agency_id', 'ikk_master_id');
     }
+
+    public function matters()
+    {
+        return $this->belongsToMany(Matter::class, 'agency_matter', 'agency_id', 'matter_id');
+    }
 }

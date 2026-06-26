@@ -8,9 +8,11 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('ikk_reports', function (Blueprint $table) {
-            $table->dropUnique('ikk_master_id_user_id_year');
-        });
+        if (Schema::hasIndex('ikk_reports', 'ikk_master_id_user_id_year')) {
+            Schema::table('ikk_reports', function (Blueprint $table) {
+                $table->dropUnique('ikk_master_id_user_id_year');
+            });
+        }
     }
 
     public function down(): void
