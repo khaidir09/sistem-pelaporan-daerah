@@ -75,6 +75,16 @@
             <button type="button" class="btn btn-dark mt-2" id="add-question">Tambah Pertanyaan</button>
         </div>
 
+        <div class="form-group col-md-12">
+            <label for="agency_id" class="form-label">Assign ke SKPD</label>
+            <select name="agency_id" id="agency_id" class="form-select">
+                <option value="">-- Tidak Di-assign --</option>
+                @foreach ($agencies as $agency)
+                    <option value="{{ $agency->id }}">{{ $agency->name }}</option>
+                @endforeach
+            </select>
+        </div>
+
         <div class="col-12 text-end">
             <button class="btn btn-primary" type="submit">Simpan</button>
         </div>

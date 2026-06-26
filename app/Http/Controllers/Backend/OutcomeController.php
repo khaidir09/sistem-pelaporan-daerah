@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Models\Agency;
 use App\Models\IkkMaster;
 use App\Models\Matter;
 use Illuminate\Http\Request;
@@ -19,7 +20,8 @@ class OutcomeController extends Controller
     public function create()
     {
         $matters = Matter::all();
-        return view('outcome.create', compact('matters'));
+        $agencies = Agency::orderBy('name')->get();
+        return view('outcome.create', compact('matters', 'agencies'));
     }
 
     public function store(Request $request)
@@ -38,7 +40,11 @@ class OutcomeController extends Controller
             $data['calculation_meta'] = json_encode(['questions' => $request->calculation_meta['questions']]);
         }
 
-        IkkMaster::create($data);
+        $ikkMaster = IkkMaster::create($data);
+
+        if ($request->filled('agency_id')) {
+            $ikkMaster->agencies()->sync([$request->agency_id]);
+        }
 
         $notification = array(
             'message' => 'Outcome berhasil ditambahkan',
@@ -51,7 +57,9 @@ class OutcomeController extends Controller
     {
         $ikkMaster = IkkMaster::findOrFail($id);
         $matters = Matter::all();
-        return view('outcome.edit', compact('ikkMaster', 'matters'));
+        $agencies = Agency::orderBy('name')->get();
+        $assignedAgencyId = $ikkMaster->agencies()->first()?->id;
+        return view('outcome.edit', compact('ikkMaster', 'matters', 'agencies', 'assignedAgencyId'));
     }
 
     public function update(Request $request, string $id)
@@ -76,6 +84,12 @@ class OutcomeController extends Controller
         }
 
         $outcome->update($data);
+
+        if ($request->filled('agency_id')) {
+            $outcome->agencies()->sync([$request->agency_id]);
+        } else {
+            $outcome->agencies()->detach();
+        }
 
         $notification = array(
             'message' => 'Outcome berhasil diperbarui',
