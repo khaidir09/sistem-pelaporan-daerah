@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
+use App\Models\Agency;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -240,31 +241,37 @@ class RoleController extends Controller
     public function AddAdmin()
     {
         $roles = Role::all();
-        return view('admin.backend.pages.admin.add_admin', compact('roles'));
+        $agencies = Agency::orderBy('name')->get();
+        return view('admin.backend.pages.admin.add_admin', compact('roles', 'agencies'));
     }
     // End Method
 
     public function StoreAdmin(Request $request)
     {
-        $request->validate([
+        $selectedRole = $request->roles ? Role::where('id', $request->roles)->where('guard_name', 'web')->first() : null;
+        $isUserRole = $selectedRole && $selectedRole->name === 'User';
+
+        $rules = [
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username',
             'email' => 'required|string|email|max:255|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
-        ]);
+        ];
+        if ($isUserRole) {
+            $rules['agency_id'] = 'required|exists:agencies,id';
+        }
+        $request->validate($rules);
 
         $user = new User();
         $user->name = $request->name;
         $user->username = $request->username;
         $user->email = $request->email;
         $user->password = Hash::make($request->password);
+        $user->agency_id = $isUserRole ? $request->agency_id : null;
         $user->save();
 
-        if ($request->roles) {
-            $role = Role::where('id', $request->roles)->where('guard_name', 'web')->first();
-            if ($role) {
-                $user->assignRole($role->name);
-            }
+        if ($selectedRole) {
+            $user->assignRole($selectedRole->name);
         }
 
         $notification = array(
@@ -279,31 +286,37 @@ class RoleController extends Controller
     {
         $admin = User::find($id);
         $roles = Role::all();
-        return view('admin.backend.pages.admin.edit_admin', compact('admin', 'roles'));
+        $agencies = Agency::orderBy('name')->get();
+        return view('admin.backend.pages.admin.edit_admin', compact('admin', 'roles', 'agencies'));
     }
     // End Method
 
     public function UpdateAdmin(Request $request, $id)
     {
-        $request->validate([
+        $selectedRole = $request->roles ? Role::where('id', $request->roles)->where('guard_name', 'web')->first() : null;
+        $isUserRole = $selectedRole && $selectedRole->name === 'User';
+
+        $rules = [
             'username' => 'required|string|max:255|unique:users,username,' . $id,
             'email' => 'required|string|email|max:255|unique:users,email,' . $id,
-        ]);
+        ];
+        if ($isUserRole) {
+            $rules['agency_id'] = 'required|exists:agencies,id';
+        }
+        $request->validate($rules);
 
         $user = User::find($id);
         $user->name = $request->name;
         $user->username = $request->username;
         $user->email = $request->email;
         $user->role = 'user';
+        $user->agency_id = $isUserRole ? $request->agency_id : null;
         $user->save();
 
         $user->roles()->detach();
 
-        if ($request->roles) {
-            $role = Role::where('id', $request->roles)->where('guard_name', 'web')->first();
-            if ($role) {
-                $user->assignRole($role->name);
-            }
+        if ($selectedRole) {
+            $user->assignRole($selectedRole->name);
         }
 
         $notification = array(

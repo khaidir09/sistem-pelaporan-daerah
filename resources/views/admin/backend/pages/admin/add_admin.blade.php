@@ -56,16 +56,30 @@
 
           <div class="col-md-6">
             <label for="validationDefault01" class="form-label">Peran <span class="text-danger">*</span> </label>
-            <select name="roles" class="form-select" id="example-select">
+            <select name="roles" class="form-select" id="roles-select">
                 <option value="" selected>Pilih Peran</option>
-                 @foreach ($roles as $role) 
-                <option value="{{ $role->id }}">{{ $role->name }}</option> 
+                 @foreach ($roles as $role)
+                <option value="{{ $role->id }}" data-name="{{ $role->name }}">{{ $role->name }}</option>
                   @endforeach
             </select>
         </div>
- 
- 
-            
+
+        <div class="col-md-6" id="agency-field" style="display: none;">
+            <label for="agency_id" class="form-label">SKPD <span class="text-danger">*</span></label>
+            <select name="agency_id" id="agency_id" class="form-select">
+                <option value="">-- Pilih SKPD --</option>
+                @foreach ($agencies as $agency)
+                    <option value="{{ $agency->id }}" {{ old('agency_id') == $agency->id ? 'selected' : '' }}>
+                        {{ $agency->name }}
+                    </option>
+                @endforeach
+            </select>
+            @error('agency_id')
+                <small class="text-danger">{{ $message }}</small>
+            @enderror
+        </div>
+
+
         <div class="col-12 text-end">
             <button class="btn btn-primary" type="submit">Simpan</button>
         </div>
@@ -83,5 +97,24 @@
 
 </div>
  
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const rolesSelect = document.getElementById('roles-select');
+        const agencyField = document.getElementById('agency-field');
+        const agencySelect = document.getElementById('agency_id');
+
+        function toggleAgencyField() {
+            const selectedOption = rolesSelect.options[rolesSelect.selectedIndex];
+            const isUser = selectedOption.dataset.name === 'User';
+            agencyField.style.display = isUser ? 'block' : 'none';
+            agencySelect.required = isUser;
+            if (!isUser) agencySelect.value = '';
+        }
+
+        rolesSelect.addEventListener('change', toggleAgencyField);
+        toggleAgencyField();
+    });
+</script>
 
 @endsection
