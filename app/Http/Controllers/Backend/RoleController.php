@@ -255,7 +255,7 @@ class RoleController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:255|unique:users,username',
             'email' => 'required|string|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => 'required|string|min:8',
         ];
         if ($isUserRole) {
             $rules['agency_id'] = 'required|exists:agencies,id';

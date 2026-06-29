@@ -30,7 +30,10 @@
 
         <div class="col-md-6">
             <label for="validationDefault01" class="form-label">Nama <span class="text-danger">*</span></label>
-            <input type="text" class="form-control" name="name"  >  
+            <input type="text" class="form-control" name="name" value="{{ old('name') }}">
+            @error('name')
+                <small class="text-danger">{{ $message }}</small>
+            @enderror
         </div>
 
         <div class="col-md-6">
@@ -43,7 +46,7 @@
 
           <div class="col-md-6">
             <label for="validationDefault01" class="form-label">Email <span class="text-danger">*</span></label>
-            <input type="emal" class="form-control" name="email"  >  
+            <input type="email" class="form-control" name="email"  >
             @error('email')
                 <small class="text-danger">{{ $message }}</small>
             @enderror
@@ -51,7 +54,10 @@
 
           <div class="col-md-6">
             <label for="validationDefault01" class="form-label">Password <span class="text-danger">*</span></label>
-            <input type="password" class="form-control" name="password"  >  
+            <input type="password" class="form-control" name="password">
+            @error('password')
+                <small class="text-danger">{{ $message }}</small>
+            @enderror
         </div>
 
           <div class="col-md-6">
