@@ -30,9 +30,10 @@
 
 <div class="form-group col-md-12">
     <label for="file" class="form-label">
-        Data Dukung (PDF, maks 10 MB) @if (!$report)<span class="text-danger">*</span>@endif
+        Data Dukung (PDF, maks {{ config('upload.max_size_mb') }} MB) @if (!$report)<span class="text-danger">*</span>@endif
     </label>
-    <input class="form-control" type="file" name="file" id="file" accept="application/pdf">
+    <input class="form-control" type="file" name="file" id="file" accept="application/pdf"
+           data-max-kb="{{ config('upload.max_size_kb') }}">
     @if ($report && $report->file)
         <small class="text-muted">
             Berkas saat ini:

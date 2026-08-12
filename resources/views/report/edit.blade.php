@@ -94,8 +94,10 @@
                             </div>
 
                             <div class="form-group col-md-12">
-                                <label for="file" class="form-label">File Bukti</label>
-                                <input class="form-control" type="file" name="file" id="file">
+                                <label for="file" class="form-label">File Bukti (PDF, maks {{ config('upload.max_size_mb') }} MB)</label>
+                                <input class="form-control" type="file" name="file" id="file"
+                                       accept="application/pdf" data-max-kb="{{ config('upload.max_size_kb') }}">
+                                <small class="text-muted">Biarkan kosong bila tidak ingin mengganti.</small>
                                 @error('file')
                                     <p class="text-danger">{{ $message }}</p>
                                 @enderror

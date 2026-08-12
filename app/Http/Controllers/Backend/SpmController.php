@@ -70,7 +70,7 @@ class SpmController extends Controller
             'target'        => 'required|numeric|min:0',
             'capaian'       => 'required|numeric|min:0',
             'persentase'    => 'nullable|numeric',
-            'file'          => 'required|mimes:pdf|max:10240',
+            'file'          => config('upload.rules.required'),
         ]);
 
         $item = SpmMaster::findOrFail($request->spm_master_id);
@@ -143,7 +143,7 @@ class SpmController extends Controller
             'target'     => 'required|numeric|min:0',
             'capaian'    => 'required|numeric|min:0',
             'persentase' => 'nullable|numeric',
-            'file'       => 'nullable|mimes:pdf|max:10240',
+            'file'       => config('upload.rules.optional'),
         ]);
 
         $user = Auth::user();

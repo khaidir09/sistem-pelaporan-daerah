@@ -90,6 +90,8 @@ Every report create/update/delete checks `SystemSetting` for `report_lock_status
 Report PDFs → `public/upload/laporan/` with naming: `{category_id}.{kode_urusan}.{urutan}_{agency_slug}_{year}.{ext}`
 User photos → `public/upload/user_images/`
 
+Size/type limits for data dukung come from `config/upload.php` — use `config('upload.rules.required')` / `config('upload.rules.optional')` in validation and `config('upload.max_size_mb')` / `data-max-kb="{{ config('upload.max_size_kb') }}"` in Blade. Never hardcode the limit again.
+
 ### Flash Notification Pattern
 
 Controllers pass notifications as:

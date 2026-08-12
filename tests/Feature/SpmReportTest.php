@@ -75,6 +75,26 @@ test('berkas selain pdf ditolak', function () {
     expect(SpmReport::count())->toBe(0);
 });
 
+test('berkas melebihi batas ukuran ditolak', function () {
+    $this->actingAs($this->user)
+        ->post('/spm/store', storeSpm([
+            'file' => UploadedFile::fake()->create('bukti.pdf', config('upload.max_size_kb') + 1, 'application/pdf'),
+        ]))
+        ->assertSessionHasErrors('file');
+
+    expect(SpmReport::count())->toBe(0);
+});
+
+test('berkas tepat sebesar batas ukuran diterima', function () {
+    $this->actingAs($this->user)
+        ->post('/spm/store', storeSpm([
+            'file' => UploadedFile::fake()->create('bukti.pdf', config('upload.max_size_kb'), 'application/pdf'),
+        ]))
+        ->assertRedirect(route('spm.index'));
+
+    Storage::disk('local')->assertExists(SpmReport::first()->file);
+});
+
 test('skpd tidak dapat mengedit data spm milik skpd lain', function () {
     $this->actingAs($this->user)->post('/spm/store', storeSpm());
     $report = SpmReport::first();

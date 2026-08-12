@@ -53,8 +53,9 @@
                                 <input type="hidden" name="jenis" value="{{ $jenis }}">
 
                                 <div class="form-group mb-3">
-                                    <label for="file_{{ $jenis }}" class="form-label">Berkas PDF (maks 10 MB) <span class="text-danger">*</span></label>
-                                    <input class="form-control" type="file" name="file" id="file_{{ $jenis }}" accept="application/pdf">
+                                    <label for="file_{{ $jenis }}" class="form-label">Berkas PDF (maks {{ config('upload.max_size_mb') }} MB) <span class="text-danger">*</span></label>
+                                    <input class="form-control" type="file" name="file" id="file_{{ $jenis }}" accept="application/pdf"
+                                           data-max-kb="{{ config('upload.max_size_kb') }}">
                                 </div>
 
                                 <button class="btn btn-primary" type="submit">{{ $path ? 'Ganti Berkas' : 'Simpan' }}</button>

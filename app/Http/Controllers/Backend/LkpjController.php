@@ -51,7 +51,7 @@ class LkpjController extends Controller
 
         $request->validate([
             'jenis' => 'required|in:' . implode(',', array_keys(self::SLOTS)),
-            'file'  => 'required|mimes:pdf|max:10240',
+            'file'  => config('upload.rules.required'),
         ]);
 
         $slot = self::SLOTS[$request->jenis];

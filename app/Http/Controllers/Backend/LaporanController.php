@@ -98,6 +98,10 @@ class LaporanController extends Controller
             return redirect()->back()->with($notification);
         }
 
+        $request->validate([
+            'file' => config('upload.rules.required'),
+        ]);
+
         $item = IkkMaster::findOrFail($request->ikk_master_id);
         $scheme = $this->getReportScheme($year);
 
@@ -178,6 +182,10 @@ class LaporanController extends Controller
             $notification = ['message' => 'Akses laporan sedang dikunci', 'alert-type' => 'error'];
             return redirect()->back()->with($notification);
         }
+
+        $request->validate([
+            'file' => config('upload.rules.optional'),
+        ]);
 
         $report = IkkReport::findOrFail($id);
         $user = Auth::user();

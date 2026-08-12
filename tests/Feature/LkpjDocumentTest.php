@@ -67,6 +67,17 @@ test('berkas selain pdf ditolak', function () {
     expect(LkpjDocument::count())->toBe(0);
 });
 
+test('berkas melebihi batas ukuran ditolak', function () {
+    $this->actingAs($this->user)
+        ->post('/lkpj/store', [
+            'jenis' => 'lkpj',
+            'file' => UploadedFile::fake()->create('dokumen.pdf', config('upload.max_size_kb') + 1, 'application/pdf'),
+        ])
+        ->assertSessionHasErrors('file');
+
+    expect(LkpjDocument::count())->toBe(0);
+});
+
 test('menghapus dokumen mengosongkan slot dan menghapus berkas', function () {
     $this->actingAs($this->user)->post('/lkpj/store', unggahLkpj('lkpj'));
     $document = LkpjDocument::first();

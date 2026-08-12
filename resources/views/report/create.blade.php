@@ -70,8 +70,11 @@
                             <div id="calculation-inputs" class="row"></div>
 
                             <div class="form-group col-md-12">
-                                <label for="file" class="form-label">File Bukti <span class="text-danger">*</span></label>
-                                <input class="form-control" type="file" name="file" id="file">
+                                <label for="file" class="form-label">
+                                    File Bukti (PDF, maks {{ config('upload.max_size_mb') }} MB) <span class="text-danger">*</span>
+                                </label>
+                                <input class="form-control" type="file" name="file" id="file"
+                                       accept="application/pdf" data-max-kb="{{ config('upload.max_size_kb') }}">
                                 @error('file')
                                     <p class="text-danger">{{ $message }}</p>
                                 @enderror
