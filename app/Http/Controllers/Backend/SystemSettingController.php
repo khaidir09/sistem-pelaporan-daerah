@@ -11,6 +11,8 @@ class SystemSettingController extends Controller
     public function index()
     {
         $setting = SystemSetting::where('key', 'report_lock_status')->first();
+        $spmSetting = SystemSetting::where('key', 'spm_lock_status')->first();
+        $lkpjSetting = SystemSetting::where('key', 'lkpj_lock_status')->first();
 
         $schemes = SystemSetting::where('key', 'like', 'report_scheme_%')
             ->get()
@@ -23,7 +25,7 @@ class SystemSettingController extends Controller
         $activeYears = $activeYearsSetting ? (json_decode($activeYearsSetting->value, true) ?? []) : [];
         sort($availableYears);
 
-        return view('system_setting', compact('setting', 'schemes', 'availableYears', 'activeYears'));
+        return view('system_setting', compact('setting', 'spmSetting', 'lkpjSetting', 'schemes', 'availableYears', 'activeYears'));
     }
 
     public function update(Request $request)
@@ -36,6 +38,27 @@ class SystemSettingController extends Controller
         }
 
         $notification = ['message' => 'Pengaturan berhasil diperbarui', 'alert-type' => 'success'];
+        return redirect()->back()->with($notification);
+    }
+
+    public function updateSpmLock(Request $request)
+    {
+        return $this->updateLock('spm_lock_status', $request->status, 'SPM');
+    }
+
+    public function updateLkpjLock(Request $request)
+    {
+        return $this->updateLock('lkpj_lock_status', $request->status, 'LKPJ');
+    }
+
+    private function updateLock(string $key, ?string $status, string $label)
+    {
+        SystemSetting::updateOrCreate(
+            ['key' => $key],
+            ['value' => $status === 'Locked' ? 'Locked' : 'Unlocked']
+        );
+
+        $notification = ['message' => 'Pengaturan kunci ' . $label . ' berhasil diperbarui', 'alert-type' => 'success'];
         return redirect()->back()->with($notification);
     }
 

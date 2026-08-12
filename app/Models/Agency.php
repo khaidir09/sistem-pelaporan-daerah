@@ -17,4 +17,14 @@ class Agency extends Model
     {
         return $this->belongsToMany(Matter::class, 'agency_matter', 'agency_id', 'matter_id');
     }
+
+    public function spmMasters()
+    {
+        return $this->hasMany(SpmMaster::class, 'agency_id');
+    }
+
+    public function lkpjDocuments()
+    {
+        return $this->hasMany(LkpjDocument::class, 'agency_id');
+    }
 }

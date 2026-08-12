@@ -7,7 +7,10 @@ use App\Models\Agency;
 use App\Models\Matter;
 use App\Models\IkkMaster;
 use App\Models\IkkReport;
+use App\Models\LkpjDocument;
 use App\Models\ReportHistory;
+use App\Models\SpmMaster;
+use App\Models\SpmReport;
 use Illuminate\Http\Request;
 use App\Models\SystemSetting;
 use Illuminate\Support\Facades\Auth;
@@ -62,7 +65,14 @@ class DashboardController extends Controller
         $data = IkkReport::where('year', $selectedYear)->whereIn('status', ['Dikirim', 'Dikirim Ulang'])->latest()->get();
 
         if ($user->hasRole('Super Admin')) {
-            return view('admin.index', compact('jumlahUrusan', 'jumlahSkpd', 'dibuat', 'disetujui', 'revisi', 'menunggu', 'data'));
+            [$spmLengkap, $totalPengampuSpm] = $this->kelengkapanSpm($selectedYear);
+
+            $lkpjLengkap = LkpjDocument::where('year', $selectedYear)
+                ->whereNotNull('file_lkpj')
+                ->whereNotNull('file_rekomendasi')
+                ->count();
+
+            return view('admin.index', compact('jumlahUrusan', 'jumlahSkpd', 'dibuat', 'disetujui', 'revisi', 'menunggu', 'data', 'spmLengkap', 'totalPengampuSpm', 'lkpjLengkap'));
         } elseif ($user->hasRole('User')) {
             // Menghitung total urusan IKK yang menjadi tanggung jawab agensi pengguna
             $totalUrusan = Matter::whereHas('agencies', function ($query) use ($user) {
@@ -114,5 +124,30 @@ class DashboardController extends Controller
             Auth::logout();
             return redirect()->route('login')->with('error', 'Anda tidak memiliki akses ke dashboard.');
         }
+    }
+
+    /**
+     * SKPD dihitung lengkap bila seluruh indikatornya terisi pada seluruh periode.
+     *
+     * @return array{0: int, 1: int} jumlah SKPD lengkap dan jumlah SKPD pengampu
+     */
+    private function kelengkapanSpm(int $year): array
+    {
+        $targetPerAgency = SpmMaster::selectRaw('agency_id, COUNT(*) as jumlah')
+            ->groupBy('agency_id')
+            ->pluck('jumlah', 'agency_id');
+
+        $terisiPerAgency = SpmReport::where('year', $year)
+            ->selectRaw('agency_id, COUNT(*) as jumlah')
+            ->groupBy('agency_id')
+            ->pluck('jumlah', 'agency_id');
+
+        $jumlahPeriode = count(SpmReport::PERIODS);
+
+        $lengkap = $targetPerAgency->filter(
+            fn($jumlahIndikator, $agencyId) => ($terisiPerAgency[$agencyId] ?? 0) >= $jumlahIndikator * $jumlahPeriode
+        )->count();
+
+        return [$lengkap, $targetPerAgency->count()];
     }
 }

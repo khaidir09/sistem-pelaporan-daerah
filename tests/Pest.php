@@ -45,3 +45,19 @@ function something()
 {
     // ..
 }
+
+/**
+ * Membuat pengguna dengan role tertentu, opsional terikat ke sebuah SKPD.
+ */
+function userWithRole(string $roleName, ?App\Models\Agency $agency = null): App\Models\User
+{
+    Spatie\Permission\Models\Role::findOrCreate($roleName, 'web');
+
+    $user = App\Models\User::factory()->create([
+        'agency_id' => $agency?->id,
+    ]);
+
+    $user->assignRole($roleName);
+
+    return $user;
+}

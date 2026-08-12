@@ -100,6 +100,34 @@
                             </div>
                         </div>
                     </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="fs-14 mb-1">SKPD Pengampu SPM Lengkap</div>
+                                </div>
+
+                                <div class="d-flex align-items-baseline mb-2">
+                                    <div class="fs-22 mb-0 me-2 fw-semibold text-black">{{ $spmLengkap }} / {{ $totalPengampuSpm }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 col-xl-3">
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="d-flex align-items-center">
+                                    <div class="fs-14 mb-1">SKPD LKPJ Lengkap</div>
+                                </div>
+
+                                <div class="d-flex align-items-baseline mb-2">
+                                    <div class="fs-22 mb-0 me-2 fw-semibold text-black">{{ $lkpjLengkap }} / {{ $jumlahSkpd }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>

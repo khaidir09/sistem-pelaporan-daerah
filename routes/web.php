@@ -3,9 +3,12 @@
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Backend\CategoryMatterController;
 use App\Http\Controllers\Backend\LaporanController;
+use App\Http\Controllers\Backend\LkpjController;
 use App\Http\Controllers\Backend\OutcomeController;
 use App\Http\Controllers\Backend\RoleController;
 use App\Http\Controllers\Backend\SkpdController;
+use App\Http\Controllers\Backend\SpmController;
+use App\Http\Controllers\Backend\SpmMasterController;
 use App\Http\Controllers\Backend\SupplierController;
 use App\Http\Controllers\Backend\SystemSettingController;
 use App\Http\Controllers\Backend\UrusanController;
@@ -151,4 +154,47 @@ Route::middleware('auth')->group(function () {
         Route::post('/update/admin/{id}', 'UpdateAdmin')->name('update.admin');
         Route::get('/delete/admin/{id}', 'DeleteAdmin')->name('delete.admin');
     });
+});
+
+Route::middleware(['auth', 'role:Super Admin'])->group(function () {
+
+    Route::controller(SpmMasterController::class)->group(function () {
+        Route::get('/master/spm', 'index')->name('spm-master.index');
+        Route::get('/master/spm/create', 'create')->name('spm-master.create');
+        Route::post('/master/spm/store', 'store')->name('spm-master.store');
+        Route::get('/master/spm/edit/{id}', 'edit')->name('spm-master.edit');
+        Route::post('/master/spm/update/{id}', 'update')->name('spm-master.update');
+        Route::get('/master/spm/delete/{id}', 'destroy')->name('spm-master.destroy');
+    });
+
+    Route::get('/rekap/spm', [SpmController::class, 'rekap'])->name('spm.rekap');
+    Route::get('/rekap/lkpj', [LkpjController::class, 'rekap'])->name('lkpj.rekap');
+
+    Route::post('/setting/system/spm-lock', [SystemSettingController::class, 'updateSpmLock'])->name('system.setting.spm-lock');
+    Route::post('/setting/system/lkpj-lock', [SystemSettingController::class, 'updateLkpjLock'])->name('system.setting.lkpj-lock');
+});
+
+Route::middleware(['auth', 'role:User'])->group(function () {
+
+    Route::controller(SpmController::class)->group(function () {
+        Route::get('/spm', 'index')->name('spm.index');
+        Route::get('/spm/create/{id}', 'create')->name('spm.create');
+        Route::post('/spm/store', 'store')->name('spm.store');
+        Route::get('/spm/edit/{id}', 'edit')->name('spm.edit');
+        Route::post('/spm/update/{id}', 'update')->name('spm.update');
+        Route::get('/spm/delete/{id}', 'destroy')->name('spm.destroy');
+    });
+
+    Route::controller(LkpjController::class)->group(function () {
+        Route::get('/lkpj', 'index')->name('lkpj.index');
+        Route::post('/lkpj/store', 'store')->name('lkpj.store');
+        Route::get('/lkpj/delete/{id}/{jenis}', 'destroyFile')->name('lkpj.file.destroy');
+    });
+});
+
+// Unduh berkas SPM/LKPJ: Super Admin lewat halaman rekap dan SKPD pemilik.
+// Otorisasi diperiksa di controller karena kedua role berhak.
+Route::middleware('auth')->group(function () {
+    Route::get('/spm/file/{id}', [SpmController::class, 'downloadFile'])->name('spm.file.download');
+    Route::get('/lkpj/file/{id}/{jenis}', [LkpjController::class, 'downloadFile'])->name('lkpj.file.download');
 });
