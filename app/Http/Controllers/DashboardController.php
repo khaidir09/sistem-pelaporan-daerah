@@ -7,7 +7,6 @@ use App\Models\Agency;
 use App\Models\Matter;
 use App\Models\IkkMaster;
 use App\Models\IkkReport;
-use App\Models\LkpjDocument;
 use App\Models\ReportHistory;
 use App\Models\SpmMaster;
 use App\Models\SpmReport;
@@ -67,12 +66,7 @@ class DashboardController extends Controller
         if ($user->hasRole('Super Admin')) {
             [$spmLengkap, $totalPengampuSpm] = $this->kelengkapanSpm($selectedYear);
 
-            $lkpjLengkap = LkpjDocument::where('year', $selectedYear)
-                ->whereNotNull('file_lkpj')
-                ->whereNotNull('file_rekomendasi')
-                ->count();
-
-            return view('admin.index', compact('jumlahUrusan', 'jumlahSkpd', 'dibuat', 'disetujui', 'revisi', 'menunggu', 'data', 'spmLengkap', 'totalPengampuSpm', 'lkpjLengkap'));
+            return view('admin.index', compact('jumlahUrusan', 'jumlahSkpd', 'dibuat', 'disetujui', 'revisi', 'menunggu', 'data', 'spmLengkap', 'totalPengampuSpm'));
         } elseif ($user->hasRole('User')) {
             // Menghitung total urusan IKK yang menjadi tanggung jawab agensi pengguna
             $totalUrusan = Matter::whereHas('agencies', function ($query) use ($user) {

@@ -37,10 +37,13 @@
 
                 <div class="card mb-4">
                     <div class="card-header bg-primary text-white">
-                        <h5 class="card-title mb-0">Status Penguncian SPM &amp; LKPJ</h5>
+                        <h5 class="card-title mb-0">Status Penguncian SPM</h5>
                     </div>
                     <div class="card-body">
-                        <p class="text-muted">Kunci ini terpisah dari penguncian laporan IKK di atas.</p>
+                        <p class="text-muted">
+                            Kunci ini terpisah dari penguncian laporan IKK di atas.
+                            Keterlihatan Dokumen LKPJ diatur per tahun langsung di halaman Dokumen LKPJ.
+                        </p>
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <form action="{{ route('system.setting.spm-lock') }}" method="post">
@@ -50,19 +53,6 @@
                                         <select name="status" id="spm_lock_status" class="form-select">
                                             <option value="Unlocked" {{ $spmSetting?->value == 'Locked' ? '' : 'selected' }}>Unlocked</option>
                                             <option value="Locked" {{ $spmSetting?->value == 'Locked' ? 'selected' : '' }}>Locked</option>
-                                        </select>
-                                    </div>
-                                    <button class="btn btn-primary" type="submit">Simpan</button>
-                                </form>
-                            </div>
-                            <div class="col-md-6">
-                                <form action="{{ route('system.setting.lkpj-lock') }}" method="post">
-                                    @csrf
-                                    <div class="form-group mb-3">
-                                        <label for="lkpj_lock_status" class="form-label">Status Penguncian Dokumen LKPJ</label>
-                                        <select name="status" id="lkpj_lock_status" class="form-select">
-                                            <option value="Unlocked" {{ $lkpjSetting?->value == 'Locked' ? '' : 'selected' }}>Unlocked</option>
-                                            <option value="Locked" {{ $lkpjSetting?->value == 'Locked' ? 'selected' : '' }}>Locked</option>
                                         </select>
                                     </div>
                                     <button class="btn btn-primary" type="submit">Simpan</button>

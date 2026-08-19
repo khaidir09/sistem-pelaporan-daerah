@@ -77,9 +77,19 @@ IKK reports follow a status machine: `Dikirim` → (`Revisi` | `Disetujui`) → 
 - `checklist` — counts "Yes" from a JSON question set in `calculation_meta`
 - `direct_input` — raw value entered by user
 
+### LKPJ — Dokumen Tingkat Pemda
+
+Unlike IKK and SPM, LKPJ is **not** collected per SKPD. `lkpj_documents` holds exactly one row per year (`unique(year)`) with two file slots — `file_lkpj` and `file_rekomendasi` — and `agency_id` is always `NULL` (column kept for history only).
+
+- Only **Super Admin** may upload, replace, delete, or publish. All authenticated roles — including APIP — may read and download.
+- Visibility is controlled per year by `SystemSetting` key `lkpj_publish_{year}` (`Terbit`/`Sembunyi`). **Missing setting means `Sembunyi`.** While hidden, only Super Admin sees the document; other roles get the same page as an empty year, and downloads return 403.
+- The publish toggle lives on `/lkpj` itself, not `/setting/system`.
+- `lkpj_lock_status` and `active_years` do **not** affect LKPJ. The `lkpj_lock_status` row is retained in the database but no longer read.
+- Slot definitions live only in `LkpjController::SLOTS` — the Blade view receives them as `$slots`.
+
 ### Report Locking
 
-Every report create/update/delete checks `SystemSetting` for `report_lock_status` (`Locked`/`Unlocked`). Admins toggle this at `/setting/system`.
+Every IKK report create/update/delete checks `SystemSetting` for `report_lock_status` (`Locked`/`Unlocked`); SPM uses `spm_lock_status`. Both are independent and toggled at `/setting/system`. LKPJ uses neither — see above.
 
 ### Dashboard Branching
 
@@ -87,8 +97,10 @@ Every report create/update/delete checks `SystemSetting` for `report_lock_status
 
 ### File Uploads
 
-Report PDFs → `public/upload/laporan/` with naming: `{category_id}.{kode_urusan}.{urutan}_{agency_slug}_{year}.{ext}`
+IKK report PDFs → `public/upload/laporan/` with naming: `{category_id}.{kode_urusan}.{urutan}_{agency_slug}_{year}.{ext}`
 User photos → `public/upload/user_images/`
+
+SPM and LKPJ files go to the private `local` disk instead (`storage/app/private/{spm,lkpj}/`) and are served through authorized download routes. New features should follow this pattern, not the `public/` one. LKPJ naming: `lkpj_{year}.{ext}` and `rekomendasi-lkpj_{year}.{ext}` — no agency slug, because Super Admin has no `agency_id`.
 
 Size/type limits for data dukung come from `config/upload.php` — use `config('upload.rules.required')` / `config('upload.rules.optional')` in validation and `config('upload.max_size_mb')` / `data-max-kb="{{ config('upload.max_size_kb') }}"` in Blade. Never hardcode the limit again.
 

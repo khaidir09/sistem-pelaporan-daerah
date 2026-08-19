@@ -168,11 +168,12 @@ test('dashboard super admin menampilkan kartu kelengkapan', function () {
 
     $admin = userWithRole('Super Admin');
 
+    // Kartu LKPJ dihapus karena LKPJ tidak lagi dikumpulkan per SKPD.
     $this->actingAs($admin)
         ->get('/dashboard')
         ->assertOk()
         ->assertSee('SKPD Pengampu SPM Lengkap')
-        ->assertSee('SKPD LKPJ Lengkap');
+        ->assertDontSee('SKPD LKPJ Lengkap');
 });
 
 test('role apip tidak dapat mengakses halaman spm', function () {

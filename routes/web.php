@@ -9,7 +9,6 @@ use App\Http\Controllers\Backend\RoleController;
 use App\Http\Controllers\Backend\SkpdController;
 use App\Http\Controllers\Backend\SpmController;
 use App\Http\Controllers\Backend\SpmMasterController;
-use App\Http\Controllers\Backend\SupplierController;
 use App\Http\Controllers\Backend\SystemSettingController;
 use App\Http\Controllers\Backend\UrusanController;
 use App\Http\Controllers\Pengawas\LaporanPengawasController;
@@ -107,16 +106,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/pengawas/laporan/ikk/update/{id}', 'storeReviu')->name('laporan-pengawas.update');
     });
 
-    Route::controller(SupplierController::class)->group(function () {
-        Route::get('/all/customer', 'AllCustomer')->name('all.customer');
-        Route::get('/add/customer', 'AddCustomer')->name('add.customer');
-        Route::post('/store/customer', 'StoreCustomer')->name('store.customer');
-        Route::get('/edit/customer/{id}', 'EditCustomer')->name('edit.customer');
-        Route::post('/update/customer', 'UpdateCustomer')->name('update.customer');
-        Route::get('/delete/customer/{id}', 'DeleteCustomer')->name('delete.customer');
-    });
-
-
     Route::controller(RoleController::class)->group(function () {
         Route::get('/all/permission', 'AllPermission')->name('all.permission');
         Route::get('/add/permission', 'AddPermission')->name('add.permission');
@@ -168,10 +157,15 @@ Route::middleware(['auth', 'role:Super Admin'])->group(function () {
     });
 
     Route::get('/rekap/spm', [SpmController::class, 'rekap'])->name('spm.rekap');
-    Route::get('/rekap/lkpj', [LkpjController::class, 'rekap'])->name('lkpj.rekap');
+
+    // Dokumen LKPJ berskala Pemda, bukan per SKPD, sehingga hanya Super Admin yang menulis.
+    Route::controller(LkpjController::class)->group(function () {
+        Route::post('/lkpj/store', 'store')->name('lkpj.store');
+        Route::get('/lkpj/delete/{id}/{jenis}', 'destroyFile')->name('lkpj.file.destroy');
+        Route::post('/lkpj/publish', 'updatePublication')->name('lkpj.publish');
+    });
 
     Route::post('/setting/system/spm-lock', [SystemSettingController::class, 'updateSpmLock'])->name('system.setting.spm-lock');
-    Route::post('/setting/system/lkpj-lock', [SystemSettingController::class, 'updateLkpjLock'])->name('system.setting.lkpj-lock');
 });
 
 Route::middleware(['auth', 'role:User'])->group(function () {
@@ -184,17 +178,14 @@ Route::middleware(['auth', 'role:User'])->group(function () {
         Route::post('/spm/update/{id}', 'update')->name('spm.update');
         Route::get('/spm/delete/{id}', 'destroy')->name('spm.destroy');
     });
-
-    Route::controller(LkpjController::class)->group(function () {
-        Route::get('/lkpj', 'index')->name('lkpj.index');
-        Route::post('/lkpj/store', 'store')->name('lkpj.store');
-        Route::get('/lkpj/delete/{id}/{jenis}', 'destroyFile')->name('lkpj.file.destroy');
-    });
 });
 
-// Unduh berkas SPM/LKPJ: Super Admin lewat halaman rekap dan SKPD pemilik.
-// Otorisasi diperiksa di controller karena kedua role berhak.
+// Unduh berkas SPM: Super Admin lewat halaman rekap dan SKPD pemilik.
+// Halaman dan berkas LKPJ terbuka untuk seluruh role, terbatas status publikasi tahunnya.
+// Otorisasi keduanya diperiksa di controller karena lebih dari satu role berhak.
 Route::middleware('auth')->group(function () {
     Route::get('/spm/file/{id}', [SpmController::class, 'downloadFile'])->name('spm.file.download');
+
+    Route::get('/lkpj', [LkpjController::class, 'index'])->name('lkpj.index');
     Route::get('/lkpj/file/{id}/{jenis}', [LkpjController::class, 'downloadFile'])->name('lkpj.file.download');
 });

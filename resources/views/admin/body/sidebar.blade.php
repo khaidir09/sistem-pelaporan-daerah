@@ -28,33 +28,26 @@
                         <span> Laporan IKK </span>
                     </a>
                 </li>
-                @if (Auth::user()->hasRole('User'))
-                    @if (Auth::user()->agency?->spmMasters()->exists())
-                        <li class="{{ Request::is('spm*') ? 'menuitem-active' : '' }}">
-                            <a href="{{ route('spm.index') }}" class="tp-link">
-                                <i data-feather="bar-chart-2"></i>
-                                <span> Capaian SPM </span>
-                            </a>
-                        </li>
-                    @endif
-                    <li class="{{ Request::is('lkpj*') ? 'menuitem-active' : '' }}">
-                        <a href="{{ route('lkpj.index') }}" class="tp-link">
-                            <i data-feather="folder"></i>
-                            <span> Dokumen LKPJ </span>
+                @if (Auth::user()->hasRole('User') && Auth::user()->agency?->spmMasters()->exists())
+                    <li class="{{ Request::is('spm*') ? 'menuitem-active' : '' }}">
+                        <a href="{{ route('spm.index') }}" class="tp-link">
+                            <i data-feather="bar-chart-2"></i>
+                            <span> Capaian SPM </span>
                         </a>
                     </li>
                 @endif
+                {{-- Dokumen LKPJ berskala Pemda: diinput Super Admin, dibaca seluruh role. --}}
+                <li class="{{ Request::is('lkpj*') ? 'menuitem-active' : '' }}">
+                    <a href="{{ route('lkpj.index') }}" class="tp-link">
+                        <i data-feather="folder"></i>
+                        <span> Dokumen LKPJ </span>
+                    </a>
+                </li>
                 @if (Auth::user()->hasRole('Super Admin'))
                     <li class="{{ Request::is('rekap/spm') ? 'menuitem-active' : '' }}">
                         <a href="{{ route('spm.rekap') }}" class="tp-link">
                             <i data-feather="bar-chart-2"></i>
                             <span> Rekap SPM </span>
-                        </a>
-                    </li>
-                    <li class="{{ Request::is('rekap/lkpj') ? 'menuitem-active' : '' }}">
-                        <a href="{{ route('lkpj.rekap') }}" class="tp-link">
-                            <i data-feather="folder"></i>
-                            <span> Rekap LKPJ </span>
                         </a>
                     </li>
                 @endif

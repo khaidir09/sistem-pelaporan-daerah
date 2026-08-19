@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
-use App\Models\Agency;
 use App\Models\LkpjDocument;
 use App\Models\SystemSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class LkpjController extends Controller
 {
@@ -17,7 +16,7 @@ class LkpjController extends Controller
     private const DIRECTORY = 'lkpj';
 
     /**
-     * Dua slot dokumen per SKPD per tahun, dipetakan ke kolom dan awalan nama berkasnya.
+     * Dua slot dokumen tingkat Pemda per tahun, dipetakan ke kolom dan awalan nama berkasnya.
      */
     private const SLOTS = [
         'lkpj' => ['column' => 'file_lkpj', 'prefix' => 'lkpj', 'label' => 'Dokumen LKPJ'],
@@ -26,45 +25,46 @@ class LkpjController extends Controller
 
     public function index()
     {
-        $user = Auth::user();
         $year = (int) session('selected_year', date('Y'));
+        $isAdmin = Auth::user()->hasRole('Super Admin');
+        $published = $this->isPublished($year);
 
-        $document = LkpjDocument::where('agency_id', $user->agency_id)
-            ->where('year', $year)
-            ->first();
+        // Tahun yang belum diterbitkan tampil kepada role lain persis seperti tahun yang
+        // memang belum terisi, sehingga keberadaan dokumen yang disembunyikan tidak bocor.
+        $document = ($isAdmin || $published)
+            ? LkpjDocument::where('year', $year)->first()
+            : null;
 
-        return view('lkpj.index', compact('document', 'year'));
+        return view('lkpj.index', [
+            'slots' => self::SLOTS,
+            'document' => $document,
+            'year' => $year,
+            'isAdmin' => $isAdmin,
+            'published' => $published,
+        ]);
     }
 
     public function store(Request $request)
     {
-        if ($notification = $this->lockNotification()) {
-            return redirect()->back()->with($notification);
-        }
-
-        $user = Auth::user();
-        $year = (int) session('selected_year', date('Y'));
-
-        if ($notification = $this->inactiveYearNotification($year)) {
-            return redirect()->back()->with($notification);
-        }
+        $this->authorizeAdmin();
 
         $request->validate([
             'jenis' => 'required|in:' . implode(',', array_keys(self::SLOTS)),
             'file'  => config('upload.rules.required'),
         ]);
 
+        $year = (int) session('selected_year', date('Y'));
         $slot = self::SLOTS[$request->jenis];
 
         $document = LkpjDocument::firstOrCreate(
-            ['agency_id' => $user->agency_id, 'year' => $year],
-            ['uploaded_by' => $user->id]
+            ['year' => $year],
+            ['uploaded_by' => Auth::id()]
         );
 
         $file = $request->file('file');
         $path = $file->storeAs(
             self::DIRECTORY,
-            $slot['prefix'] . '_' . Str::slug($user->agency->name) . '_' . $year . '.' . $file->getClientOriginalExtension(),
+            $this->fileName($slot['prefix'], $year, $file->getClientOriginalExtension()),
             self::DISK
         );
 
@@ -75,7 +75,7 @@ class LkpjController extends Controller
 
         $document->update([
             $slot['column'] => $path,
-            'uploaded_by'   => $user->id,
+            'uploaded_by'   => Auth::id(),
         ]);
 
         $notification = ['message' => $slot['label'] . ' berhasil diunggah', 'alert-type' => 'success'];
@@ -84,15 +84,11 @@ class LkpjController extends Controller
 
     public function destroyFile($id, $jenis)
     {
-        if ($notification = $this->lockNotification()) {
-            return redirect()->back()->with($notification);
-        }
+        $this->authorizeAdmin();
 
         abort_unless(isset(self::SLOTS[$jenis]), 404);
 
         $document = LkpjDocument::findOrFail($id);
-        abort_if((int) $document->agency_id !== (int) Auth::user()->agency_id, 403);
-
         $slot = self::SLOTS[$jenis];
         $path = $document->{$slot['column']};
 
@@ -106,26 +102,14 @@ class LkpjController extends Controller
         return redirect()->back()->with($notification);
     }
 
-    public function rekap()
-    {
-        $year = (int) session('selected_year', date('Y'));
-
-        $agencies = Agency::with(['lkpjDocuments' => fn($q) => $q->where('year', $year)])
-            ->orderBy('name')
-            ->get();
-
-        return view('lkpj.rekap', compact('agencies', 'year'));
-    }
-
     public function downloadFile($id, $jenis)
     {
         abort_unless(isset(self::SLOTS[$jenis]), 404);
 
-        $document = LkpjDocument::with('agency')->findOrFail($id);
+        $document = LkpjDocument::findOrFail($id);
 
-        $user = Auth::user();
         abort_unless(
-            $user->hasRole('Super Admin') || (int) $document->agency_id === (int) $user->agency_id,
+            Auth::user()->hasRole('Super Admin') || $this->isPublished((int) $document->year),
             403
         );
 
@@ -134,31 +118,62 @@ class LkpjController extends Controller
 
         abort_unless($path && Storage::disk(self::DISK)->exists($path), 404);
 
-        $downloadName = $slot['label'] . ' ' . $document->year . ' - ' . $document->agency->name . '.pdf';
-
-        return Storage::disk(self::DISK)->download($path, $downloadName);
+        return Storage::disk(self::DISK)->download($path, $slot['label'] . ' ' . $document->year . '.pdf');
     }
 
-    private function lockNotification(): ?array
+    public function updatePublication(Request $request)
     {
-        $setting = SystemSetting::where('key', 'lkpj_lock_status')->first();
+        $this->authorizeAdmin();
 
-        if ($setting && $setting->value == 'Locked') {
-            return ['message' => 'Akses LKPJ sedang dikunci', 'alert-type' => 'error'];
-        }
+        $availableYears = $this->availableYears();
 
-        return null;
+        $request->validate([
+            // Bila daftar tahun belum dikonfigurasi, hanya batas min/max yang berlaku.
+            'year'   => array_merge(
+                ['required', 'integer', 'min:2020', 'max:2100'],
+                $availableYears ? [Rule::in($availableYears)] : []
+            ),
+            'status' => 'required|in:Terbit,Sembunyi',
+        ]);
+
+        SystemSetting::updateOrCreate(
+            ['key' => 'lkpj_publish_' . (int) $request->year],
+            ['value' => $request->status]
+        );
+
+        $notification = [
+            'message' => 'Status publikasi LKPJ tahun ' . (int) $request->year . ' berhasil diperbarui',
+            'alert-type' => 'success',
+        ];
+        return redirect()->back()->with($notification);
     }
 
-    private function inactiveYearNotification(int $year): ?array
+    private function fileName(string $prefix, int $year, string $extension): string
     {
-        $setting = SystemSetting::where('key', 'active_years')->first();
-        $activeYears = $setting ? (json_decode($setting->value, true) ?? []) : [];
+        return $prefix . '_' . $year . '.' . $extension;
+    }
 
-        if (!empty($activeYears) && !in_array($year, $activeYears)) {
-            return ['message' => 'Pengisian laporan untuk tahun ' . $year . ' tidak dibuka', 'alert-type' => 'error'];
-        }
+    private function isPublished(int $year): bool
+    {
+        $setting = SystemSetting::where('key', 'lkpj_publish_' . $year)->first();
 
-        return null;
+        return $setting && $setting->value === 'Terbit';
+    }
+
+    private function availableYears(): array
+    {
+        $setting = SystemSetting::where('key', 'available_years')->first();
+
+        return $setting ? (json_decode($setting->value, true) ?? []) : [];
+    }
+
+    /**
+     * Guard kedua di samping middleware role pada route: aksi tulis LKPJ tidak punya
+     * pembatas lain seperti kepemilikan SKPD, sehingga salah menempatkan satu baris route
+     * saja sudah cukup untuk membuka akses tulis ke seluruh pengguna.
+     */
+    private function authorizeAdmin(): void
+    {
+        abort_unless(Auth::user()->hasRole('Super Admin'), 403);
     }
 }
