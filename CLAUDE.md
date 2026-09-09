@@ -91,6 +91,12 @@ Unlike IKK and SPM, LKPJ is **not** collected per SKPD. `lkpj_documents` holds e
 
 Every IKK report create/update/delete checks `SystemSetting` for `report_lock_status` (`Locked`/`Unlocked`); SPM uses `spm_lock_status`. Both are independent and toggled at `/setting/system`. LKPJ uses neither — see above.
 
+Satu pengecualian di modul IKK: `LaporanController::updateTimda` (evaluasi TIMDA) sengaja **tidak** memeriksa `report_lock_status` maupun `active_years`, karena penguncian ditujukan bagi pengisian laporan oleh SKPD sedangkan evaluasi TIMDA justru dikerjakan setelah pelaporan ditutup.
+
+### Evaluasi TIMDA
+
+`ikk_reports` punya tiga kolom keterangan hasil evaluasi TIMDA: `hasil_evaluasi_timda`, `catatan_evaluasi_timda`, dan `evaluasi_timda_updated_at`. Semuanya teks bebas yang diisi manual **hanya oleh Super Admin** lewat modal pada tabel `/laporan/ikk` (route `laporan.timda.update`). Pengisiannya tidak mengubah `status`/`reviu`/`keterangan` dan tidak menulis `report_histories` — terpisah sepenuhnya dari alur reviu APIP. SKPD hanya membaca isian pada laporan miliknya dan hanya bila terisi; APIP tidak melihatnya sama sekali. Detail: `docs/specs/evaluasi-timda-ikk.md`.
+
 ### Dashboard Branching
 
 `DashboardController::dashboard()` checks the authenticated user's role and renders one of three views: `admin.index`, `user.index`, or `pengawas.index`.

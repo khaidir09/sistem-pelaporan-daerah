@@ -28,6 +28,10 @@
             </div>
         @endif
 
+        @if ($errors->any())
+            <div class="alert alert-danger">{{ $errors->first() }}</div>
+        @endif
+
         <div class="row">
             <div class="col-12">
                 <div class="card">
@@ -46,6 +50,7 @@
                                             @endif
                                             <th>Capaian</th>
                                             <th>Status</th>
+                                            <th>Evaluasi TIMDA</th>
                                             <th>Aksi</th>
                                         </tr>
                                     </thead>
@@ -61,6 +66,8 @@
                                             @php
                                                 $report = $reports->get($period);
                                                 $periodLabel = $period === 'annual' ? 'Tahunan' : $period;
+                                                $timdaLabel = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan
+                                                    . ($scheme === 'quarterly' ? ' · ' . $periodLabel : '');
                                             @endphp
                                             <tr data-period="{{ $period }}">
                                                 <td>{{ $item->matter->name }}</td>
@@ -112,6 +119,7 @@
                                                         <span class="badge bg-danger">Belum Lapor</span>
                                                     @endif
                                                 </td>
+                                                @include('report.partials.timda-cell', ['report' => $report, 'label' => $timdaLabel, 'canEdit' => false])
                                                 <td>
                                                     @if (!$report)
                                                         @php $createUrl = route('laporan.create', $item->id) . ($scheme === 'quarterly' ? '?period=' . $period : ''); @endphp
@@ -141,6 +149,9 @@
                                             @endif
                                             <th>Capaian</th>
                                             <th>Status</th>
+                                            @if (Auth::user()->hasRole('Super Admin'))
+                                                <th>Evaluasi TIMDA</th>
+                                            @endif
                                             <th>Aksi</th>
                                         </tr>
                                     </thead>
@@ -156,6 +167,8 @@
                                             @php
                                                 $report = $reports->get($period);
                                                 $periodLabel = $period === 'annual' ? 'Tahunan' : $period;
+                                                $timdaLabel = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan
+                                                    . ($scheme === 'quarterly' ? ' · ' . $periodLabel : '');
                                             @endphp
                                             <tr data-period="{{ $period }}">
                                                 <td class="text-center">{{ $item->matter->category_id }}.{{ $item->matter->kode_urusan }}.{{ $item->urutan }}</td>
@@ -199,6 +212,9 @@
                                                         <span class="badge bg-danger">Belum Lapor</span>
                                                     @endif
                                                 </td>
+                                                @if (Auth::user()->hasRole('Super Admin'))
+                                                    @include('report.partials.timda-cell', ['report' => $report, 'label' => $timdaLabel, 'canEdit' => true])
+                                                @endif
                                                 <td>
                                                     @if ($report)
                                                         <div class="d-flex gap-1">
@@ -225,6 +241,55 @@
 
     </div>
 </div>
+
+@if (Auth::user()->hasRole('Super Admin') || Auth::user()->hasRole('User'))
+    <div class="modal fade" id="timdaModal" tabindex="-1" aria-labelledby="timdaModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="timdaModalLabel">Evaluasi TIMDA</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                @if (Auth::user()->hasRole('Super Admin'))
+                    <form id="timdaForm" action="" method="post">
+                        @csrf
+                        <div class="modal-body">
+                            <div class="form-group mb-3">
+                                <label for="timdaHasil" class="form-label">Hasil Evaluasi TIMDA</label>
+                                <textarea name="hasil_evaluasi_timda" id="timdaHasil" class="form-control" rows="4" maxlength="5000"></textarea>
+                            </div>
+                            <div class="form-group mb-3">
+                                <label for="timdaCatatan" class="form-label">Catatan Hasil Evaluasi TIMDA</label>
+                                <textarea name="catatan_evaluasi_timda" id="timdaCatatan" class="form-control" rows="6" maxlength="5000" placeholder="Keterangan kekurangan pada data dukung"></textarea>
+                            </div>
+                            <small class="text-muted" id="timdaUpdated"></small>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-primary">Simpan</button>
+                        </div>
+                    </form>
+                @else
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Hasil Evaluasi TIMDA</label>
+                            <div id="timdaHasil" style="white-space: pre-wrap;"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Catatan Hasil Evaluasi TIMDA</label>
+                            <div id="timdaCatatan" style="white-space: pre-wrap;"></div>
+                        </div>
+                        <small class="text-muted" id="timdaUpdated"></small>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+                    </div>
+                @endif
+            </div>
+        </div>
+    </div>
+@endif
 
 @endsection
 
@@ -256,6 +321,30 @@
             table.api().draw();
         });
     }
+
+    // Modal TIMDA dipakai bersama seluruh baris; isinya diambil dari atribut data-*
+    // tombol pemicu. Dibaca dengan attr(), bukan data(), agar teks yang kebetulan
+    // berupa angka atau diawali kurung kurawal tidak dikonversi jQuery.
+    function setTimdaField(selector, value) {
+        var el = $(selector);
+        if (!el.length) return;
+        if (el.is('textarea')) {
+            el.val(value || '');
+        } else {
+            el.text(value || '-');
+        }
+    }
+
+    $(document).on('click', '.timda-trigger', function () {
+        var btn = $(this);
+        var updated = btn.attr('data-updated');
+
+        $('#timdaForm').attr('action', '{{ route('laporan.timda.update', 'REPORT_ID') }}'.replace('REPORT_ID', btn.attr('data-report-id')));
+        $('#timdaModalLabel').text('Evaluasi TIMDA — ' + btn.attr('data-label'));
+        setTimdaField('#timdaHasil', btn.attr('data-hasil'));
+        setTimdaField('#timdaCatatan', btn.attr('data-catatan'));
+        $('#timdaUpdated').text(updated ? 'Terakhir diubah: ' + updated : '');
+    });
 }());
 </script>
 @endpush

@@ -201,6 +201,35 @@
             </div>
         </div>
 
+        @if (Auth::user()->hasRole('Super Admin'))
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">Evaluasi TIMDA</h5>
+                        </div>
+                        <div class="card-body">
+                            @if ($report->hasEvaluasiTimda())
+                                <div class="form-group mb-3">
+                                    <label class="form-label text-muted small">Hasil Evaluasi TIMDA</label>
+                                    <div>{!! $report->hasil_evaluasi_timda ? nl2br(e($report->hasil_evaluasi_timda)) : '-' !!}</div>
+                                </div>
+                                <div class="form-group mb-3">
+                                    <label class="form-label text-muted small">Catatan Hasil Evaluasi TIMDA</label>
+                                    <div>{!! $report->catatan_evaluasi_timda ? nl2br(e($report->catatan_evaluasi_timda)) : '-' !!}</div>
+                                </div>
+                                @if ($report->evaluasi_timda_updated_at)
+                                    <small class="text-muted">Terakhir diubah: {{ $report->evaluasi_timda_updated_at->format('d M Y H:i') }}</small>
+                                @endif
+                            @else
+                                <p class="text-muted mb-0">Belum ada evaluasi TIMDA.</p>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endif
+
     </div>
 
 </div>

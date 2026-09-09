@@ -99,6 +99,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/laporan/edit/ikk/{id}', 'edit')->name('laporan.edit');
         Route::post('/laporan/ikk/update/{id}', 'update')->name('laporan.update');
         Route::get('/laporan/ikk/delete/{id}', 'destroy')->name('laporan.destroy');
+        Route::post('/laporan/ikk/timda/{id}', 'updateTimda')->name('laporan.timda.update');
     });
 
     Route::controller(LaporanPengawasController::class)->group(function () {

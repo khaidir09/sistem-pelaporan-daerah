@@ -18,7 +18,13 @@ class IkkReport extends Model
         'nilai_penyebut'    => 'float',
         'capaian'           => 'float',
         'capaian_evaluasi'  => 'float',
+        'evaluasi_timda_updated_at' => 'datetime',
     ];
+
+    public function hasEvaluasiTimda(): bool
+    {
+        return filled($this->hasil_evaluasi_timda) || filled($this->catatan_evaluasi_timda);
+    }
 
     public function ikkMaster()
     {

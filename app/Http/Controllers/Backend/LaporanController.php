@@ -225,6 +225,39 @@ class LaporanController extends Controller
         return redirect()->route('laporan.index')->with($notification);
     }
 
+    /**
+     * Isian evaluasi TIMDA sengaja tidak tunduk pada report_lock_status maupun
+     * active_years: penguncian ditujukan bagi pengisian laporan oleh SKPD,
+     * sedangkan evaluasi TIMDA justru dikerjakan setelah pelaporan ditutup.
+     */
+    public function updateTimda(Request $request, string $id)
+    {
+        abort_unless(Auth::user()->hasRole('Super Admin'), 403);
+
+        $request->validate([
+            'hasil_evaluasi_timda'   => ['nullable', 'string', 'max:5000'],
+            'catatan_evaluasi_timda' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $report = IkkReport::findOrFail($id);
+
+        $hasil = trim((string) $request->input('hasil_evaluasi_timda')) ?: null;
+        $catatan = trim((string) $request->input('catatan_evaluasi_timda')) ?: null;
+        $terisi = $hasil !== null || $catatan !== null;
+
+        $report->update([
+            'hasil_evaluasi_timda'      => $hasil,
+            'catatan_evaluasi_timda'    => $catatan,
+            'evaluasi_timda_updated_at' => $terisi ? now() : null,
+        ]);
+
+        $notification = [
+            'message' => $terisi ? 'Evaluasi TIMDA berhasil disimpan' : 'Evaluasi TIMDA berhasil dikosongkan',
+            'alert-type' => 'success',
+        ];
+        return redirect()->back()->with($notification);
+    }
+
     public function history()
     {
         $user = Auth::user();
