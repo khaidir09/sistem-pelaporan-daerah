@@ -50,6 +50,7 @@ class LaporanPengawasController extends Controller
             'reviu' => $request->input('action') === 'Setuju' ? 'Disetujui' : 'Revisi',
             'status' => $request->input('action') === 'Setuju' ? 'Disetujui' : 'Revisi',
             'keterangan' => $request->input('keterangan'),
+            'reviu_at' => now(),
             // 'updated_at' => now(),
         ]);
 

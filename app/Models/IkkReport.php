@@ -19,11 +19,27 @@ class IkkReport extends Model
         'capaian'           => 'float',
         'capaian_evaluasi'  => 'float',
         'evaluasi_timda_updated_at' => 'datetime',
+        'reviu_at'          => 'datetime',
     ];
 
     public function hasEvaluasiTimda(): bool
     {
         return filled($this->hasil_evaluasi_timda) || filled($this->catatan_evaluasi_timda);
+    }
+
+    public function hasReviuApip(): bool
+    {
+        return filled($this->reviu) && filled($this->reviu_at);
+    }
+
+    /**
+     * Catatan reviu dianggap tertinggal bila SKPD sudah mengirim ulang laporan setelah
+     * reviu terakhir: storeReviu tidak dipanggil lagi, sehingga reviu dan keterangan
+     * masih berisi hasil reviu atas berkas versi sebelumnya.
+     */
+    public function reviuTertinggal(): bool
+    {
+        return $this->hasReviuApip() && $this->status === 'Dikirim Ulang';
     }
 
     public function ikkMaster()

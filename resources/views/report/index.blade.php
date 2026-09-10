@@ -66,7 +66,7 @@
                                             @php
                                                 $report = $reports->get($period);
                                                 $periodLabel = $period === 'annual' ? 'Tahunan' : $period;
-                                                $timdaLabel = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan
+                                                $rowLabel = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan
                                                     . ($scheme === 'quarterly' ? ' · ' . $periodLabel : '');
                                             @endphp
                                             <tr data-period="{{ $period }}">
@@ -115,11 +115,25 @@
                                                         @else
                                                             <span class="badge bg-info">Menunggu</span>
                                                         @endif
+                                                        @if ($report->hasReviuApip())
+                                                            <div class="mt-1">
+                                                                <button type="button" class="btn btn-sm btn-outline-secondary reviu-trigger"
+                                                                    data-bs-toggle="modal" data-bs-target="#reviuModal"
+                                                                    data-label="{{ $rowLabel }}"
+                                                                    data-outcome="{{ $item->ikk_outcome }}"
+                                                                    data-hasil="{{ $report->reviu }}"
+                                                                    data-catatan="{{ $report->keterangan }}"
+                                                                    data-reviu-at="{{ $report->reviu_at->format('d M Y H:i') }}"
+                                                                    data-tertinggal="{{ $report->reviuTertinggal() ? '1' : '0' }}">
+                                                                    Lihat
+                                                                </button>
+                                                            </div>
+                                                        @endif
                                                     @else
                                                         <span class="badge bg-danger">Belum Lapor</span>
                                                     @endif
                                                 </td>
-                                                @include('report.partials.timda-cell', ['report' => $report, 'label' => $timdaLabel, 'canEdit' => false])
+                                                @include('report.partials.timda-cell', ['report' => $report, 'label' => $rowLabel, 'canEdit' => false])
                                                 <td>
                                                     @if (!$report)
                                                         @php $createUrl = route('laporan.create', $item->id) . ($scheme === 'quarterly' ? '?period=' . $period : ''); @endphp
@@ -167,7 +181,7 @@
                                             @php
                                                 $report = $reports->get($period);
                                                 $periodLabel = $period === 'annual' ? 'Tahunan' : $period;
-                                                $timdaLabel = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan
+                                                $rowLabel = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan
                                                     . ($scheme === 'quarterly' ? ' · ' . $periodLabel : '');
                                             @endphp
                                             <tr data-period="{{ $period }}">
@@ -213,7 +227,7 @@
                                                     @endif
                                                 </td>
                                                 @if (Auth::user()->hasRole('Super Admin'))
-                                                    @include('report.partials.timda-cell', ['report' => $report, 'label' => $timdaLabel, 'canEdit' => true])
+                                                    @include('report.partials.timda-cell', ['report' => $report, 'label' => $rowLabel, 'canEdit' => true])
                                                 @endif
                                                 <td>
                                                     @if ($report)
@@ -291,6 +305,39 @@
     </div>
 @endif
 
+@if (Auth::user()->hasRole('User'))
+    <div class="modal fade" id="reviuModal" tabindex="-1" aria-labelledby="reviuModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="pe-3">
+                        <h1 class="modal-title fs-5" id="reviuModalLabel">Hasil Reviu APIP</h1>
+                        <div class="text-muted fs-13 mt-1" id="reviuOutcome"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning" id="reviuTertinggal" hidden>
+                        Catatan ini berasal dari reviu sebelum pengiriman ulang; laporan Anda sedang menunggu reviu APIP terbaru.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold d-block">Hasil Reviu</label>
+                        <span class="badge" id="reviuHasil"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Catatan Perbaikan</label>
+                        <div id="reviuCatatan" style="white-space: pre-wrap;"></div>
+                    </div>
+                    <small class="text-muted" id="reviuWaktu"></small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Tutup</button>
+                </div>
+            </div>
+        </div>
+    </div>
+@endif
+
 @endsection
 
 @push('scripts')
@@ -344,6 +391,24 @@
         setTimdaField('#timdaHasil', btn.attr('data-hasil'));
         setTimdaField('#timdaCatatan', btn.attr('data-catatan'));
         $('#timdaUpdated').text(updated ? 'Terakhir diubah: ' + updated : '');
+    });
+
+    $(document).on('click', '.reviu-trigger', function () {
+        var btn = $(this);
+        var hasil = btn.attr('data-hasil');
+        var catatan = btn.attr('data-catatan');
+        var reviuAt = btn.attr('data-reviu-at');
+
+        $('#reviuModalLabel').text('Hasil Reviu APIP — ' + btn.attr('data-label'));
+        $('#reviuOutcome').text(btn.attr('data-outcome') || '');
+        $('#reviuHasil')
+            .text(hasil)
+            .attr('class', 'badge ' + (hasil === 'Disetujui' ? 'bg-success' : 'bg-danger'));
+        $('#reviuCatatan')
+            .text(catatan || 'Tidak ada catatan dari APIP')
+            .toggleClass('text-muted', !catatan);
+        $('#reviuWaktu').text(reviuAt ? 'Direviu: ' + reviuAt : '');
+        document.getElementById('reviuTertinggal').hidden = btn.attr('data-tertinggal') !== '1';
     });
 }());
 </script>
