@@ -10,6 +10,7 @@ use App\Models\SystemSetting;
 use Illuminate\Support\Str;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class LaporanController extends Controller
 {
@@ -124,32 +125,36 @@ class LaporanController extends Controller
             return redirect()->back()->with($notification);
         }
 
-        $fileName = null;
-        if ($request->hasFile('file')) {
-            $file = $request->file('file');
-            $agencyName = Str::slug($user->agency->name);
-            $periodSuffix = $period !== 'annual' ? '_' . strtolower($period) : '';
-            $fileName = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . $agencyName . '_' . $year . $periodSuffix . '.' . $file->getClientOriginalExtension();
-            $file->move(public_path('upload/laporan'), $fileName);
-        }
-
         [$capaian, $nilaiPembilang, $nilaiPenyebut, $checklistAnswers] = $this->calculateCapaian($request, $item);
 
-        $report = IkkReport::create([
-            'ikk_master_id' => $item->id,
-            'user_id'       => $user->id,
-            'ikk_output'    => $request->ikk_output,
-            'year'          => $year,
-            'period'        => $period,
-            'nilai_pembilang' => $nilaiPembilang,
-            'nilai_penyebut'  => $nilaiPenyebut,
-            'capaian'         => $capaian,
-            'file'            => $fileName,
-            'status'          => 'Dikirim',
-            'input_data'      => $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null,
-        ]);
+        DB::transaction(function () use ($request, $user, $item, $year, $period, $capaian, $nilaiPembilang, $nilaiPenyebut, $checklistAnswers) {
+            $this->purgeTrashedReports($item->id, $user->id, $year, $period);
 
-        $this->createHistory($report, $user->id, 'Dikirim', null, $nilaiPembilang, $nilaiPenyebut, $capaian, $checklistAnswers, $item, $request->ikk_output);
+            $report = IkkReport::create([
+                'ikk_master_id' => $item->id,
+                'user_id'       => $user->id,
+                'ikk_output'    => $request->ikk_output,
+                'year'          => $year,
+                'period'        => $period,
+                'nilai_pembilang' => $nilaiPembilang,
+                'nilai_penyebut'  => $nilaiPenyebut,
+                'capaian'         => $capaian,
+                'status'          => 'Dikirim',
+                'input_data'      => $item->calculation_type === 'checklist' ? json_encode($checklistAnswers) : null,
+            ]);
+
+            // Berkas dipindahkan setelah baris tersimpan supaya penyimpanan yang gagal tidak
+            // meninggalkan berkas yatim di public/upload/laporan.
+            if ($request->hasFile('file')) {
+                $file = $request->file('file');
+                $fileName = $this->reportFileName($item, $user->agency->name, $year, $period, $file->getClientOriginalExtension());
+                $file->move(public_path('upload/laporan'), $fileName);
+
+                $report->update(['file' => $fileName]);
+            }
+
+            $this->createHistory($report, $user->id, 'Dikirim', null, $nilaiPembilang, $nilaiPenyebut, $capaian, $checklistAnswers, $item, $request->ikk_output);
+        });
 
         $notification = ['message' => 'Laporan IKK berhasil ditambahkan', 'alert-type' => 'success'];
         return redirect()->route('laporan.index')->with($notification);
@@ -195,7 +200,6 @@ class LaporanController extends Controller
         [$capaian, $nilaiPembilang, $nilaiPenyebut, $checklistAnswers] = $this->calculateCapaian($request, $item);
 
         $report->update([
-            'user_id'         => $user->id,
             'ikk_output'      => $request->ikk_output,
             'nilai_pembilang' => $nilaiPembilang,
             'nilai_penyebut'  => $nilaiPenyebut,
@@ -206,14 +210,11 @@ class LaporanController extends Controller
 
         if ($request->hasFile('file')) {
             $file = $request->file('file');
-            $agencyName = Str::slug($user->agency->name);
-            $period = $report->period;
-            $periodSuffix = $period !== 'annual' ? '_' . strtolower($period) : '';
-            $fileName = $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . $agencyName . '_' . $year . $periodSuffix . '.' . $file->getClientOriginalExtension();
+            $fileName = $this->reportFileName($item, $report->user->agency->name, $year, $report->period, $file->getClientOriginalExtension());
             $file->move(public_path('upload/laporan'), $fileName);
 
-            if ($report->file && $report->file != $fileName && file_exists(public_path('upload/laporan/' . $report->file))) {
-                unlink(public_path('upload/laporan/' . $report->file));
+            if ($report->file && $report->file != $fileName) {
+                $this->deleteReportFile($report->file);
             }
 
             $report->update(['file' => $fileName]);
@@ -278,11 +279,56 @@ class LaporanController extends Controller
         }
 
         $report = IkkReport::findOrFail($id);
-        ReportHistory::where('ikk_report_id', $report->id)->delete();
-        $report->delete();
+
+        // Penghapusan permanen: unique index ikk_reports_unique_period tidak mengabaikan baris
+        // soft-deleted, sehingga menyisakan baris terhapus akan menghalangi SKPD mengisi ulang
+        // periode yang sama.
+        DB::transaction(function () use ($report) {
+            $file = $report->file;
+            ReportHistory::where('ikk_report_id', $report->id)->delete();
+            $report->forceDelete();
+            $this->deleteReportFile($file);
+        });
 
         $notification = ['message' => 'Laporan IKK berhasil dihapus', 'alert-type' => 'success'];
         return redirect()->back()->with($notification);
+    }
+
+    /**
+     * Membersihkan baris yang masih ter-soft-delete dari sebelum penghapusan permanen
+     * diberlakukan; tanpa ini baris tersebut tetap menahan unique index
+     * ikk_reports_unique_period dan membuat SKPD gagal mengisi ulang periode yang
+     * laporannya pernah dihapus.
+     */
+    private function purgeTrashedReports(int $ikkMasterId, int $userId, int $year, string $period): void
+    {
+        $trashed = IkkReport::onlyTrashed()
+            ->where('ikk_master_id', $ikkMasterId)
+            ->where('user_id', $userId)
+            ->where('year', $year)
+            ->where('period', $period)
+            ->get();
+
+        foreach ($trashed as $report) {
+            $file = $report->file;
+            ReportHistory::where('ikk_report_id', $report->id)->delete();
+            $report->forceDelete();
+            $this->deleteReportFile($file);
+        }
+    }
+
+    private function reportFileName(IkkMaster $item, string $agencyName, int $year, string $period, string $extension): string
+    {
+        $periodSuffix = $period !== 'annual' ? '_' . strtolower($period) : '';
+
+        return $item->matter->category_id . '.' . $item->matter->kode_urusan . '.' . $item->urutan . '_' . Str::slug($agencyName) . '_' . $year . $periodSuffix . '.' . $extension;
+    }
+
+    private function deleteReportFile(?string $file): void
+    {
+        if ($file && file_exists(public_path('upload/laporan/' . $file))) {
+            unlink(public_path('upload/laporan/' . $file));
+        }
     }
 
     private function calculateCapaian(Request $request, IkkMaster $item): array
