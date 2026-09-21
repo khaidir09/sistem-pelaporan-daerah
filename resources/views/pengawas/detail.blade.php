@@ -94,7 +94,7 @@
                                                 <td>{{ $qr ? Str::limit($qr->ikk_output, 80) : '-' }}</td>
                                                 <td>
                                                     @if ($qr && $qr->file)
-                                                        <a href="{{ asset('upload/laporan/' . $qr->file) }}" target="_blank" class="btn btn-info btn-sm">Lihat</a>
+                                                        <a href="{{ $qr->file_url }}" target="_blank" class="btn btn-info btn-sm">Lihat</a>
                                                     @else
                                                         -
                                                     @endif
@@ -190,7 +190,7 @@
                     </div>
                     <div class="card-body">
                         @if($report->file)
-                            <embed type="application/pdf" src="{{ asset('upload/laporan/' . $report->file) }}" width="100%" class="vh-100"/>
+                            <embed type="application/pdf" src="{{ $report->file_url }}" width="100%" class="vh-100"/>
                         @else
                             <div class="text-center p-5">
                                 <p class="text-muted">Tidak ada data dukung yang diunggah.</p>

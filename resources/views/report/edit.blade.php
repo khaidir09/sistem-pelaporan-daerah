@@ -107,7 +107,7 @@
                                 @if($report->file)
                                     <div class="mb-3">
                                         <label class="form-label">File Saat Ini:</label>
-                                        <a href="{{ asset('upload/laporan/' . $report->file) }}" target="_blank" class="btn btn-info btn-sm">
+                                        <a href="{{ $report->file_url }}" target="_blank" class="btn btn-info btn-sm">
                                             <i class="mdi mdi-eye"></i> Lihat File
                                         </a>
                                         <span class="ms-2">{{ $report->file }}</span>

@@ -22,6 +22,25 @@ class IkkReport extends Model
         'reviu_at'          => 'datetime',
     ];
 
+    /**
+     * Nama berkas laporan bersifat deterministik, sehingga mengganti data dukung dengan
+     * ekstensi yang sama menghasilkan URL yang persis sama dan browser menyajikan salinan
+     * lama dari cache. Timestamp updated_at dipakai sebagai penanda versi agar setiap
+     * penggantian berkas menghasilkan URL baru.
+     */
+    protected function fileUrl(): Attribute
+    {
+        return Attribute::get(function () {
+            if (blank($this->file)) {
+                return null;
+            }
+
+            $url = asset('upload/laporan/' . $this->file);
+
+            return $this->updated_at ? $url . '?v=' . $this->updated_at->timestamp : $url;
+        });
+    }
+
     public function hasEvaluasiTimda(): bool
     {
         return filled($this->hasil_evaluasi_timda) || filled($this->catatan_evaluasi_timda);
