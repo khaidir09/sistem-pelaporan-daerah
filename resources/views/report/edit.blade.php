@@ -117,11 +117,7 @@
                                 @endif
                             </div>
 
-                            @if ($report->status === 'Disetujui')
-                                <div class="col-12 text-end">
-                                    <button class="btn btn-primary" type="submit" disabled>Simpan Perubahan</button>
-                                </div>
-                            @elseif ($reportLockStatus?->value == 'Locked')
+                            @if ($reportLockStatus?->value == 'Locked')
                                 <div class="col-12 text-end">
                                     <button class="btn btn-danger" type="submit" disabled>Sistem sedang dikunci.</button>
                                 </div>
