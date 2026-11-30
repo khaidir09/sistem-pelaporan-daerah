@@ -8,8 +8,7 @@ use App\Models\SystemSetting;
 /*
  * Penghapusan laporan IKK bersifat permanen: unique index ikk_reports_unique_period tidak
  * mengabaikan baris soft-deleted, sehingga baris terhapus yang tertinggal membuat SKPD gagal
- * mengisi ulang periode yang sama. Jalur sukses store() tidak dapat diuji di sini — lihat
- * catatan pada IkkUploadValidationTest — jadi pengisian ulang diverifikasi langsung ke model.
+ * mengisi ulang periode yang sama. Pengisian ulang diverifikasi langsung ke model.
  */
 
 beforeEach(function () {

@@ -6,11 +6,9 @@ use App\Models\SystemSetting;
 use Illuminate\Http\UploadedFile;
 
 /*
- * Modul IKK hanya diuji pada jalur penolakan. Kolom ikk_masters.calculation_type,
- * ikk_masters.calculation_meta, dan ikk_reports.input_data dipakai kode tetapi tidak
- * punya migration, sehingga database uji tidak memilikinya dan jalur sukses penyimpanan
- * tidak dapat dijalankan di sini. Validasi berkas sengaja ditempatkan sebelum
- * IkkMaster::findOrFail() agar jalur penolakan tetap dapat diuji.
+ * Berkas ini menguji jalur penolakan validasi berkas; jalur sukses pembaruan ada di
+ * UpdateLaporanIkkTest. Validasi berkas pada store() sengaja ditempatkan sebelum
+ * IkkMaster::findOrFail() agar jalur penolakan dapat diuji tanpa data master.
  */
 
 beforeEach(function () {
