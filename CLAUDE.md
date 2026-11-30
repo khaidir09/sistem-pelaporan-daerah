@@ -67,6 +67,8 @@ IKK reports follow a status machine: `Dikirim` → (`Revisi` | `Disetujui`) → 
 
 - Status changes are set by APIP via `LaporanPengawasController`
 - Every change creates a `ReportHistory` record with `data_snapshot` (JSON of full report state)
+- `edit`/`update`/`destroy` on `LaporanController` are restricted to the report owner (`user_id`) or Super Admin — everyone else gets 403
+- IKK report files use deterministic names, so a replacement usually overwrites the same filename. `IkkReport::file_url` appends `?v={updated_at}` for cache-busting; `update` must therefore always advance `updated_at` when a file is replaced (it uses `touch()`), even if no other field changed
 
 ### IKK Calculation Types
 
